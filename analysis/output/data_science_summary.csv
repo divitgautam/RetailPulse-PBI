@@ -1,0 +1,9 @@
+claim,estimate,95% CI / test,method
+Repeat rate,52.7%,46.1% to 59.2%,Wilson
+Retail - Wholesale repeat rate,+4.9 pp,-12.1 to +21.8 pp,chi-square p = 0.70
+Recurring/one-time profit per buyer,2.76x,2.27 to 3.39,bootstrap customers
+Recurring/one-time profit per order,1.12x,0.93 to 1.34,bootstrap customers
+PPAC 2025 vs 2024 (Jan-Oct),-1.3%,-27.0% to +36.2%,bootstrap customers
+"Units per line, 0% vs 15% item discount",1.36 vs 1.39,Kruskal p = 0.75,Kruskal-Wallis
+Category margin spread,2.0 pp,Kruskal p = 0.04,bootstrap orders
+Synthetic-data diagnostics,weekday p = 0.53; 76% single-unit lines,max |rho| = 0.07,"chi-square, Spearman"

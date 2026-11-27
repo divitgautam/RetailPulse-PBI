@@ -1,33 +1,16 @@
-"""Builds 02_eda.ipynb (questions 19-36). Run: python _make_eda_notebook.py"""
-from pathlib import Path
-import nbformat as nbf
-
-HERE = Path(__file__).parent
-
-
-def nb(cells):
-    book = nbf.v4.new_notebook()
-    book.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-    book.cells = [nbf.v4.new_markdown_cell(s.strip()) if k == "md" else nbf.v4.new_code_cell(s.strip())
-                  for k, s in cells]
-    return book
-
-
-cells = [
-    ("md", """
-# 02 · Exploratory data analysis
-
-Questions 19–36 from `analysis_questions.md`. Loads the cleaned parquet files from `00_load_clean`.
-
-**Audit rules applied:**
-- Acquisition and cohorts use the **first order date**, not `join_date` (18% of first orders precede it).
-- Money is **net sales excluding tax**, and profit is **gross profit**.
-- Revenue metrics exclude cancelled and returned orders.
-- Customer type (one-time or recurring) counts all placed orders, the same as Power BI.
-
-Every key result is logged with `note()` and saved to `output/eda_findings.csv`. Charts go to `output/figures/`.
-"""),
-    ("code", r'''
+# %% [markdown]
+# # 02 · Exploratory data analysis
+#
+# Questions 19–36 from `analysis_questions.md`. Loads the cleaned parquet files from `00_load_clean`.
+#
+# **Audit rules applied:**
+# - Acquisition and cohorts use the **first order date**, not `join_date` (18% of first orders precede it).
+# - Money is **net sales excluding tax**, and profit is **gross profit**.
+# - Revenue metrics exclude cancelled and returned orders.
+# - Customer type (one-time or recurring) counts all placed orders, the same as Power BI.
+#
+# Every key result is logged with `note()` and saved to `output/eda_findings.csv`. Charts go to `output/figures/`.
+# %%
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
@@ -57,12 +40,11 @@ def note(q, topic, text):
 def save(fig, name):
     fig.savefig(FIG / f"{name}.png", dpi=150, bbox_inches="tight"); plt.show()
 print(len(cust), "customers |", len(orders), "orders |", len(ro), "revenue orders |", len(rl), "revenue lines")
-'''),
-
-    # ------------------------------------------------------------------ time
-    ("md", "## A. Sales and profit over time"),
-    ("md", "### Q19 · Monthly trend and seasonality"),
-    ("code", r'''
+# %% [markdown]
+# ## A. Sales and profit over time
+# %% [markdown]
+# ### Q19 · Monthly trend and seasonality
+# %%
 m = ro.groupby("month").agg(orders=("order_id", "count"), net_sales=("net_sales", "sum"),
                             gross_profit=("gross_profit", "sum"), customers=("customer_id", "nunique"))
 m = m.reindex(pd.date_range("2023-01-01", "2025-10-01", freq="MS"), fill_value=0)
@@ -92,9 +74,9 @@ note(19, "Trend & seasonality",
      f"trend strength {trend_strength:.2f}, but estimated from fewer than 3 yearly cycles, so any seasonality is unconfirmed. "
      f"Best month on average: {pd.Timestamp(2000, moy.idxmax(), 1):%b}, weakest: {pd.Timestamp(2000, moy.idxmin(), 1):%b}. "
      f"Weekday mix chi-square p={chi.pvalue:.2f} ({'no' if chi.pvalue > .05 else 'a'} weekday effect).")
-'''),
-    ("md", "### Q20 · Like-for-like growth (Jan–Oct each year)"),
-    ("code", r'''
+# %% [markdown]
+# ### Q20 · Like-for-like growth (Jan–Oct each year)
+# %%
 ytd = ro[ro.order_date.dt.month <= 10].assign(year=lambda d: d.order_date.dt.year)
 y = ytd.groupby("year").agg(orders=("order_id", "count"), customers=("customer_id", "nunique"),
                             net_sales=("net_sales", "sum"), gross_profit=("gross_profit", "sum"))
@@ -106,9 +88,9 @@ note(20, "Like-for-like growth",
      f"Jan-Oct gross profit: 2023 {L(y.gross_profit[2023])}, 2024 {L(y.gross_profit[2024])} ({y.gp_yoy[2024]:+.0%}), "
      f"2025 {L(y.gross_profit[2025])} ({y.gp_yoy[2025]:+.0%}). Orders {y.orders[2023]} → {y.orders[2024]} → {y.orders[2025]}; "
      f"active customers {y.customers[2023]} → {y.customers[2024]} → {y.customers[2025]}.")
-'''),
-    ("md", "### Q21 · What drives average order value?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q21 · What drives average order value?
+# %%
 q = ro.assign(qtr=ro.order_date.dt.to_period("Q").astype(str)).groupby("qtr").agg(
     orders=("order_id", "count"), net_sales=("net_sales", "sum"), units=("units", "sum"),
     lines=("lines", "sum"), gross=("gross_amount", "sum"))
@@ -128,11 +110,9 @@ note(21, "AOV drivers",
      f"AOV ranges {L(q.aov.min())}-{L(q.aov.max())} by quarter. Correlation of log AOV with units/order {r1:.2f} "
      f"vs with net price/unit {r2:.2f}: AOV moves mainly with {'basket size (units)' if abs(r1) > abs(r2) else 'price mix'}. "
      f"Discount rate range {q.discount_rate.min():.1%}-{q.discount_rate.max():.1%}.")
-'''),
-
-    # ------------------------------------------------------------------ customers
-    ("md", "## B. Customers and retention"),
-    ("code", r'''
+# %% [markdown]
+# ## B. Customers and retention
+# %%
 # Customer timeline built from ALL placed orders (behaviour), money from revenue orders
 po = orders.sort_values(["customer_id", "order_date"]).copy()
 po["n"] = po.groupby("customer_id").cumcount() + 1
@@ -146,9 +126,9 @@ buyers["days_observed"] = (DATA_END - buyers.first_date).dt.days
 buyers["gap_1_2"] = (buyers.second_date - buyers.first_date).dt.days
 buyers["recurring"] = buyers.lifetime_orders >= 2
 print(len(buyers), "buyers")
-'''),
-    ("md", "### Q22 · Cohort retention (by first-order quarter)"),
-    ("code", r'''
+# %% [markdown]
+# ### Q22 · Cohort retention (by first-order quarter)
+# %%
 po["cohort"] = po.customer_id.map(buyers.first_q)
 po["q_idx"] = (po.order_date.dt.to_period("Q") - po.cohort).apply(lambda x: x.n)
 size = buyers.groupby("first_q").size()
@@ -171,9 +151,9 @@ note(22, "Cohort retention",
      f"Of buyers observed long enough, {w[90][0]:.0%} order again within 90 days, {w[180][0]:.0%} within 180 days, "
      f"{w[365][0]:.0%} within 365 days. Cohort sizes shrink from {size.iloc[:4].mean():.0f} buyers/quarter in 2023 "
      f"to {size.iloc[-4:].mean():.0f} in the last 4 quarters.")
-'''),
-    ("md", "### Q23 · Time between first and second order (Kaplan–Meier, censored)"),
-    ("code", r'''
+# %% [markdown]
+# ### Q23 · Time between first and second order (Kaplan–Meier, censored)
+# %%
 # event = second order; censored at DATA_END for one-time buyers
 dur = buyers.gap_1_2.fillna(buyers.days_observed).clip(lower=0)
 event = buyers.gap_1_2.notna()
@@ -200,9 +180,9 @@ note(23, "Time to 2nd order",
      f"Median gap 1st→2nd order {gaps.median():.0f} days (IQR {gaps.quantile(.25):.0f}-{gaps.quantile(.75):.0f}). "
      f"KM probability of a 2nd order: {at(90):.0%} by 90 d, {at(180):.0%} by 180 d, {at(365):.0%} by 1 yr, {at(730):.0%} by 2 yrs. "
      f"{late:.0%} of second orders come after a year, so 'lost' should not be declared before ~12 months of silence.")
-'''),
-    ("md", "### Q24 · Why did acquisition fall?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q24 · Why did acquisition fall?
+# %%
 newq = buyers.groupby("first_q").size().rename("new_buyers")
 joins = cust.dropna(subset=["join_date"]).assign(q=lambda d: d.join_date.dt.to_period("Q")).groupby("q").size().rename("sign_ups")
 acq = pd.concat([newq, joins], axis=1).fillna(0).astype(int)
@@ -224,9 +204,9 @@ note(24, "Acquisition decline",
      f"sign-ups, so the drop is a top-of-funnel problem (or an extract cut-off), not a conversion problem. "
      f"{pool_left} registered customers are still unconverted. Repeat orders rose from {mix.repeat_share.iloc[0]:.0%} to "
      f"{mix.repeat_share.iloc[-1]:.0%} of orders.")
-'''),
-    ("md", "### Q25 · Who are the never-ordered customers?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q25 · Who are the never-ordered customers?
+# %%
 c2 = cust.copy()
 c2["age"] = ((DATA_END - c2.birth_date).dt.days / 365.25)
 c2["status"] = np.where(c2.lifetime_orders > 0, "Buyer", "Never ordered")
@@ -243,9 +223,9 @@ note(25, "Never-ordered profile",
      f"{(c2.status != 'Buyer').sum()} never-ordered customers. Median age {c2[c2.status != 'Buyer'].age.median():.0f} vs "
      f"{c2[c2.status == 'Buyer'].age.median():.0f} for buyers (p={age_t.pvalue:.2f}); segment difference p={seg_chi.pvalue:.2f}. "
      f"Top states: {top_states}. They look like buyers demographically: non-conversion is not explained by profile.")
-'''),
-    ("md", "### Q26 · RFM segmentation"),
-    ("code", r'''
+# %% [markdown]
+# ### Q26 · RFM segmentation
+# %%
 rev_cust = ro.groupby("customer_id").agg(last=("order_date", "max"), F=("order_id", "count"), M=("gross_profit", "sum"))
 rev_cust["R"] = (DATA_END - rev_cust["last"]).dt.days
 rfm = rev_cust.copy()
@@ -276,9 +256,9 @@ note(26, "RFM",
      f"At-risk (2+ orders, not recent): {risk.customers.sum()} customers holding {risk.profit_share.sum():.0%} of profit. "
      f"Lapsed one-timers: {rs.loc['Lapsed one-timers','customers'] if 'Lapsed one-timers' in rs.index else 0}. "
      f"List saved to output/rfm_segments.csv for targeting.")
-'''),
-    ("md", "### Q27 · What predicts becoming a recurring customer?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q27 · What predicts becoming a recurring customer?
+# %%
 fo = po[po.n == 1].merge(cust[["customer_id", "segment", "gender", "state", "birth_date"]], on="customer_id")
 fo_lines = lines[lines.order_id.isin(fo.order_id)]
 top_cat = (fo_lines.groupby(["order_id", "category"]).net_sales.sum().reset_index()
@@ -312,9 +292,9 @@ note(27, "Recurring predictors",
      f"Base repeat rate {elig.recurring.mean():.0%} (n={len(elig)}). Features significant at p<0.05: {sig or 'none'}. "
      f"Logistic regression on first-order features: cross-validated AUC {auc.mean():.2f} (±{auc.std():.2f}). "
      f"{'Close to random: first-order attributes do not predict repeat buying; retention must be earned after the first order.' if auc.mean() < .6 else 'Some predictive signal exists.'}")
-'''),
-    ("md", "### Q28 · Does a first-order discount buy loyalty?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q28 · Does a first-order discount buy loyalty?
+# %%
 t = elig.groupby("first_had_discount").agg(repeat_rate=("recurring", "mean"), n=("recurring", "size"),
                                            first_margin=("gross_profit", "sum"), first_sales=("net_sales", "sum"))
 t["first_margin"] = t.first_margin / t.first_sales
@@ -324,12 +304,11 @@ note(28, "First-order discount",
      f"Repeat rate {t.repeat_rate.get(True, np.nan):.0%} with a discounted first order vs {t.repeat_rate.get(False, np.nan):.0%} without "
      f"(p={p:.2f}); first-order margin {t.first_margin.get(True, np.nan):.1%} vs {t.first_margin.get(False, np.nan):.1%}. "
      f"Discounts {'do not measurably' if p > .05 else 'do'} change repeat behaviour, but they do cost margin.")
-'''),
-
-    # ------------------------------------------------------------------ products
-    ("md", "## C. Products and categories"),
-    ("md", "### Q29 · Pareto: how concentrated is profit?"),
-    ("code", r'''
+# %% [markdown]
+# ## C. Products and categories
+# %% [markdown]
+# ### Q29 · Pareto: how concentrated is profit?
+# %%
 pp = rl.groupby(["product_id"]).gross_profit.sum().sort_values(ascending=False)
 cum = pp.cumsum() / pp.sum()
 top20 = cum.iloc[int(len(pp) * .2) - 1]
@@ -347,9 +326,9 @@ note(29, "Pareto",
      f"Top 20% of products earn {top20:.0%} of gross profit; {n80} of {len(pp)} products ({n80/len(pp):.0%}) make 80%. "
      f"Profit is spread fairly evenly (no strong 80/20). {neg_products} product(s) net loss-making overall. "
      f"Top subcategory {sub.gp.idxmax()} ({L(sub.gp.max())}); bottom {sub.gp.idxmin()} ({L(sub.gp.min())}).")
-'''),
-    ("md", "### Q30 · Which categories are bought together?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q30 · Which categories are bought together?
+# %%
 basket = rl.groupby(["order_id", "category"]).size().unstack(fill_value=0).gt(0)
 n = len(basket); sup = basket.mean()
 pairs = []
@@ -365,9 +344,9 @@ note(30, "Basket affinity",
      f"{multi:.0%} of orders span 2+ categories (avg {basket.sum(axis=1).mean():.1f}). Lift ranges "
      f"{pairs.lift.min():.2f}-{pairs.lift.max():.2f}; all near 1, so categories are bought independently. "
      f"No natural cross-sell pair stands out; bundles would need to be designed, not discovered.")
-'''),
-    ("md", "### Q31 · Category mix: recurring vs one-time customers"),
-    ("code", r'''
+# %% [markdown]
+# ### Q31 · Category mix: recurring vs one-time customers
+# %%
 mix = rl.merge(cust[["customer_id", "customer_type"]], on="customer_id")
 cm = pd.crosstab(mix.category, mix.customer_type, values=mix.net_sales, aggfunc="sum", normalize="columns")
 display(cm.style.format("{:.1%}"))
@@ -375,9 +354,9 @@ diff = (cm["Recurring"] - cm["One-Time"]).sort_values()
 note(31, "Category mix by customer type",
      f"Largest mix difference: {diff.index[-1]} {diff.iloc[-1]*100:+.1f} pp for recurring, {diff.index[0]} {diff.iloc[0]*100:+.1f} pp. "
      f"Differences are small: recurring customers buy the same mix, just more often.")
-'''),
-    ("md", "### Q32 · Is discount margin erosion uniform across categories?"),
-    ("code", r'''
+# %% [markdown]
+# ### Q32 · Is discount margin erosion uniform across categories?
+# %%
 er = rl.groupby(["category", "item_discount_percent"]).apply(lambda g: g.gross_profit.sum() / g.net_sales.sum(), include_groups=False).unstack()
 display(er.style.format("{:.1%}").background_gradient(axis=None, cmap="RdYlGn"))
 drop = (er[0] - er[15]).sort_values(ascending=False)
@@ -387,11 +366,9 @@ ax.set_title("Gross margin by item discount, per category"); ax.set_xlabel("Item
 note(32, "Discount erosion by category",
      f"Margin falls from 0% to 15% item discount in every category: biggest drop {drop.index[0]} ({drop.iloc[0]*100:.1f} pp), "
      f"smallest {drop.index[-1]} ({drop.iloc[-1]*100:.1f} pp). Erosion is broadly uniform, so a single discount cap policy fits.")
-'''),
-
-    # ------------------------------------------------------------------ geo / channel / demo
-    ("md", "## D. Geography, payment, demographics, segment"),
-    ("code", r'''
+# %% [markdown]
+# ## D. Geography, payment, demographics, segment
+# %%
 cb = buyers.reset_index()
 cb["age"] = (DATA_END - cb.birth_date).dt.days / 365.25
 cb["age_group"] = pd.cut(cb.age, [0, 25, 35, 45, 55, 120], labels=["18-24", "25-34", "35-44", "45-54", "55+"])
@@ -401,9 +378,9 @@ def profile(col, min_n=8):
                                            profit_per_customer=("gp", "mean"), profit=("gp", "sum"))
     t["profit_share"] = t.profit / t.profit.sum()
     return t[t.customers >= min_n].sort_values("profit", ascending=False)
-'''),
-    ("md", "### Q33 · States and cities"),
-    ("code", r'''
+# %% [markdown]
+# ### Q33 · States and cities
+# %%
 st = profile("state"); display(st)
 city = profile("city", 5).head(10); display(city)
 rr = stats.chi2_contingency(pd.crosstab(cb.state, cb.recurring))[1]
@@ -411,9 +388,9 @@ note(33, "Geography",
      f"Top states by profit: {', '.join(f'{s} {r.profit_share:.0%}' for s, r in st.head(3).iterrows())}. "
      f"Highest profit per customer (n>=8): {st.profit_per_customer.idxmax()} ({L(st.profit_per_customer.max())}); "
      f"lowest: {st.profit_per_customer.idxmin()} ({L(st.profit_per_customer.min())}). Repeat rate differs by state p={rr:.2f}.")
-'''),
-    ("md", "### Q34 · Payment methods"),
-    ("code", r'''
+# %% [markdown]
+# ### Q34 · Payment methods
+# %%
 pm = orders.groupby("payment_method").agg(orders=("order_id", "count"), cancel_return=("is_revenue", lambda s: 1 - s.mean()),
                                           aov=("net_sales", "mean"))
 first_pm = fo.groupby("payment_method").recurring.mean().rename("repeat_rate_if_first_order")
@@ -423,9 +400,9 @@ note(34, "Payment methods",
      f"Cancel/return rate by method {pm.cancel_return.min():.1%}-{pm.cancel_return.max():.1%} (chi-square p={p:.2f}, "
      f"{'not significant' if p > .05 else 'significant'}). Cash on Delivery: {int(pm.loc['Cash on Delivery','orders'])} orders, "
      f"{pm.loc['Cash on Delivery','cancel_return']:.0%} cancelled - COD is not riskier here.")
-'''),
-    ("md", "### Q35 · Age and gender"),
-    ("code", r'''
+# %% [markdown]
+# ### Q35 · Age and gender
+# %%
 ag = profile("age_group"); gd = profile("gender"); display(ag); display(gd)
 p_age = stats.kruskal(*[g.gp.values for _, g in cb.groupby("age_group", observed=True)]).pvalue
 note(35, "Demographics",
@@ -433,9 +410,9 @@ note(35, "Demographics",
      f"(Kruskal p={p_age:.2f}); repeat rate by gender {gd.repeat_rate.min():.0%}-{gd.repeat_rate.max():.0%}. "
      f"Groups are small (18-24 has {int(ag.loc['18-24','customers']) if '18-24' in ag.index else 0} buyers); "
      f"no demographic is a reliable targeting lever.")
-'''),
-    ("md", "### Q36 · Retail vs Wholesale"),
-    ("code", r'''
+# %% [markdown]
+# ### Q36 · Retail vs Wholesale
+# %%
 sg = profile("segment")
 oseg = ro.merge(cust[["customer_id", "segment"]], on="customer_id").groupby("segment").agg(
     aov=("net_sales", "mean"), units_per_order=("units", "mean"), margin=("gross_profit", "sum"), ns=("net_sales", "sum"))
@@ -447,15 +424,10 @@ note(36, "Retail vs Wholesale",
      f"{L(sg.loc['Wholesale','profit_per_customer'])}/customer; Retail: {int(sg.loc['Retail','customers'])} buyers, "
      f"repeat {sg.loc['Retail','repeat_rate']:.0%}, {L(sg.loc['Retail','profit_per_customer'])}/customer (p={p:.2f}). "
      f"The segments behave alike; the label carries little signal.")
-'''),
-    ("md", "## Summary"),
-    ("code", r'''
+# %% [markdown]
+# ## Summary
+# %%
 F = pd.DataFrame(findings)
 F.to_csv(OUTPUT_DIR / "eda_findings.csv", index=False)
 pd.set_option("display.max_colwidth", None)
 F
-'''),
-]
-
-nbf.write(nb(cells), HERE / "02_eda.ipynb")
-print("written 02_eda.ipynb")

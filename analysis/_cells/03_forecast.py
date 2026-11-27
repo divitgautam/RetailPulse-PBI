@@ -1,43 +1,26 @@
-"""Builds 03_forecast.ipynb (questions 37-42). Run: python _make_forecast_notebook.py"""
-from pathlib import Path
-import nbformat as nbf
-
-HERE = Path(__file__).parent
-
-
-def nb(cells):
-    book = nbf.v4.new_notebook()
-    book.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-    book.cells = [nbf.v4.new_markdown_cell(s.strip()) if k == "md" else nbf.v4.new_code_cell(s.strip())
-                  for k, s in cells]
-    return book
-
-
-cells = [
-    ("md", """
-# 03 · Forecasting (Nov 2025 – Dec 2026)
-
-Questions 37–42 from `analysis_questions.md`.
-
-**Why a customer-base model.** The EDA showed that 75% of orders now come from existing customers. Each buyer orders with a
-steady ~4% chance per month (stable for 24 months), and sign-ups stopped in Sep 2024. With only 34 noisy months,
-a pure time-series model has little to learn from. So the main forecast **simulates every customer**:
-
-1. Each existing buyer orders in a month with probability *h* (estimated from the data, with uncertainty).
-2. Each registered customer who has never ordered converts with probability *c*, then joins the buyer base.
-3. Each order is cancelled or returned with probability *q*. A revenue order's sales, profit and category mix are
-   resampled from real orders of the last 24 months.
-
-We run 2,000 simulations and report the median and the 80% interval (P10–P90).
-Standard time-series baselines (trailing mean, seasonal naive, exponential smoothing, Theta) are **backtested against it**
-on the last 6 months (May–Oct 2025), which are held out.
-
-**Acquisition scenarios** (the biggest unknown; see EDA Q24):
-- **A · No new sign-ups** (status quo since Sep 2024; only the existing unconverted pool converts)
-- **B · Sign-ups resume** at the 2024 pace (~7/month) from Jan 2026
-- **C · Activation push**: scenario A, plus the conversion rate of the unconverted pool doubles from Jan 2026
-"""),
-    ("code", r'''
+# %% [markdown]
+# # 03 · Forecasting (Nov 2025 – Dec 2026)
+#
+# Questions 37–42 from `analysis_questions.md`.
+#
+# **Why a customer-base model.** The EDA showed that 75% of orders now come from existing customers. Each buyer orders with a
+# steady ~4% chance per month (stable for 24 months), and sign-ups stopped in Sep 2024. With only 34 noisy months,
+# a pure time-series model has little to learn from. So the main forecast **simulates every customer**:
+#
+# 1. Each existing buyer orders in a month with probability *h* (estimated from the data, with uncertainty).
+# 2. Each registered customer who has never ordered converts with probability *c*, then joins the buyer base.
+# 3. Each order is cancelled or returned with probability *q*. A revenue order's sales, profit and category mix are
+#    resampled from real orders of the last 24 months.
+#
+# We run 2,000 simulations and report the median and the 80% interval (P10–P90).
+# Standard time-series baselines (trailing mean, seasonal naive, exponential smoothing, Theta) are **backtested against it**
+# on the last 6 months (May–Oct 2025), which are held out.
+#
+# **Acquisition scenarios** (the biggest unknown; see EDA Q24):
+# - **A · No new sign-ups** (status quo since Sep 2024; only the existing unconverted pool converts)
+# - **B · Sign-ups resume** at the 2024 pace (~7/month) from Jan 2026
+# - **C · Activation push**: scenario A, plus the conversion rate of the unconverted pool doubles from Jan 2026
+# %%
 import sys, warnings
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
@@ -66,10 +49,9 @@ def note(q, topic, text):
     findings.append(dict(q=q, topic=topic, finding=text)); print(f"Q{q} · {topic}: {text}")
 def save(fig, name):
     fig.savefig(FIG / f"{name}.png", dpi=150, bbox_inches="tight"); plt.show()
-'''),
-
-    ("md", "## 1. Model inputs, estimated from history"),
-    ("code", r'''
+# %% [markdown]
+# ## 1. Model inputs, estimated from history
+# %%
 def estimate(cutoff: pd.Period, window: int = 24):
     """Estimate hazard h, pool conversion c, cancel prob q and the order pool, using data up to `cutoff` (inclusive)."""
     o = orders[orders.m <= cutoff]
@@ -99,8 +81,7 @@ h_mean = P["h_a"] / (P["h_a"] + P["h_b"]); c_mean = P["c_a"] / (P["c_a"] + P["c_
 display(pd.Series({"buyers": len(P["buyers"]), "unconverted pool": P["unconverted"], "monthly repeat hazard h": h_mean,
                    "pool conversion c / month": c_mean, "cancel/return q": q_mean, "extra orders per ordering buyer": P["extra"],
                    "orders in resampling pool": len(P["pool_gp"]), "avg profit / revenue order": P["pool_gp"].mean()}).to_frame("value"))
-'''),
-    ("code", r'''
+# %%
 def simulate(P, months, scenario="A", n_sims=N_SIMS, seed=SEED, signups_per_month=7, boost_from=None,
 ):
     """Customer-level Monte Carlo. Returns dict of (n_sims, n_months) arrays."""
@@ -134,11 +115,9 @@ def simulate(P, months, scenario="A", n_sims=N_SIMS, seed=SEED, signups_per_mont
 def band(a, axis=0):
     return pd.DataFrame({"p10": np.percentile(a, 10, axis=axis), "p50": np.percentile(a, 50, axis=axis),
                          "p90": np.percentile(a, 90, axis=axis)})
-'''),
-
-    # ------------------------------------------------------------------ backtest
-    ("md", "## 2. Backtest: train to Apr 2025, forecast May–Oct 2025"),
-    ("code", r'''
+# %% [markdown]
+# ## 2. Backtest: train to Apr 2025, forecast May–Oct 2025
+# %%
 cut = pd.Period("2025-04", "M")
 test_months = pd.period_range("2025-05", "2025-10", freq="M")
 rev_o = orders[orders.is_revenue]
@@ -197,8 +176,7 @@ note(37, "Backtest",
      f"the actual total sat inside the 80% interval. Best monthly MAE: {gp_bt.iloc[0].model} "
      f"({L(gp_bt.iloc[0].MAE)}/month). Monthly errors are large for every method (noise ~41% CV); "
      f"totals over 6+ months are reliable, single months are not.")
-'''),
-    ("code", r'''
+# %%
 fig, ax = plt.subplots(figsize=(11, 3.8))
 hist = monthly.gross_profit / 1e5
 ax.plot(hist.index.to_timestamp(), hist.values, color=NAVY, marker="o", ms=3, label="Actual")
@@ -210,11 +188,9 @@ ax.plot(x, baselines(train.gross_profit, 6)["Trailing 12-mo mean"] / 1e5, color=
 ax.axvline(pd.Timestamp("2025-04-15"), color="grey", lw=.8); ax.set_ylabel("₹ lakh"); ax.legend(loc="upper left", ncols=2)
 ax.set_title("Backtest: monthly gross profit, forecast from Apr 2025 vs actual")
 save(fig, "q37_backtest")
-'''),
-
-    # ------------------------------------------------------------------ forecasts
-    ("md", "## 3. Forecast Nov 2025 – Dec 2026 under three acquisition scenarios"),
-    ("code", r'''
+# %% [markdown]
+# ## 3. Forecast Nov 2025 – Dec 2026 under three acquisition scenarios
+# %%
 P = estimate(pd.Period("2025-10", "M"), WINDOW)
 h_mean = P["h_a"] / (P["h_a"] + P["h_b"]); c_mean = P["c_a"] / (P["c_a"] + P["c_b"]); q_mean = P["q_a"] / (P["q_a"] + P["q_b"])
 print(f"Final inputs ({WINDOW}-month window): hazard {h_mean:.2%}/month, pool conversion {c_mean:.2%}/month, cancel {q_mean:.1%}, "
@@ -253,8 +229,7 @@ note(37, "2026 profit & sales",
      f"Scenario A (no new sign-ups): 2026 gross profit {L(a26.p50)} (80% range {L(a26.p10)}–{L(a26.p90)}), net sales {L(ns26.p50)}. "
      f"Scenario B (sign-ups resume): {L(b26.p50)}. For reference 2025 Jan-Oct actual was {L(actual_2025_ytd.gross_profit.sum())} "
      f"(about {L(actual_2025_ytd.gross_profit.sum() / 10 * 12)} annualised).")
-'''),
-    ("code", r'''
+# %%
 fig, axes = plt.subplots(1, 2, figsize=(13, 4))
 for ax, metric, ttl, scale in [(axes[0], "gross_profit", "Monthly gross profit (₹ lakh)", 1e5), (axes[1], "rev_orders", "Monthly revenue orders", 1)]:
     h_ = monthly[metric] / scale
@@ -268,9 +243,9 @@ for ax, metric, ttl, scale in [(axes[0], "gross_profit", "Monthly gross profit (
     ax.xaxis.set_major_formatter(__import__("matplotlib.dates", fromlist=["DateFormatter"]).DateFormatter("%b %y"))
 fig.suptitle("Forecast Nov 2025 – Dec 2026 (band = scenario A, P10–P90)")
 save(fig, "q37_forecast")
-'''),
-    ("md", "### Q38 · Orders and active customers"),
-    ("code", r'''
+# %% [markdown]
+# ### Q38 · Orders and active customers
+# %%
 o38 = S[S.metric.isin(["orders", "rev_orders"])].pivot(index="scenario", columns="metric", values="p50")
 display(o38)
 act = {k: np.percentile(sims[k]["active"][:, [i for i, m in enumerate(fc_months) if m.year == 2026]].mean(axis=1), 50) for k in SC}
@@ -278,9 +253,9 @@ note(38, "Orders",
      f"2026 revenue orders, median: A {o38.loc[SC['A'],'rev_orders']:.0f}, B {o38.loc[SC['B'],'rev_orders']:.0f}, "
      f"C {o38.loc[SC['C'],'rev_orders']:.0f} (2025 annualised ≈ {len(actual_2025_ytd)/10*12:.0f}). About {act['A']:.1f} customers "
      f"order in a typical month under A. The base keeps growing slowly because the existing 220 buyers keep repeating.")
-'''),
-    ("md", "### Q39 · New-customer acquisition"),
-    ("code", r'''
+# %% [markdown]
+# ### Q39 · New-customer acquisition
+# %%
 nb = {k: np.percentile(sims[k]["new_buyers"].sum(axis=1), [10, 50, 90]) for k in SC}
 pool_left_A = P["unconverted"] - np.median(sims["A"]["new_buyers"].sum(axis=1))
 display(pd.DataFrame(nb, index=["p10", "p50", "p90"]).T.rename(index=SC))
@@ -289,9 +264,9 @@ note(39, "Acquisition",
      f"Nov 2025–Dec 2026 new buyers, median: A {nb['A'][1]:.0f}, B {nb['B'][1]:.0f}, C {nb['C'][1]:.0f}. Under A the unconverted pool "
      f"drains to about {pool_left_A:.0f} and {share_rep:.0%} of 2026 orders are repeat orders. "
      f"Without new sign-ups the business becomes almost purely a repeat business.")
-'''),
-    ("md", "### Q40 · KPI: Profit per Active Customer in 2026 vs target"),
-    ("code", r'''
+# %% [markdown]
+# ### Q40 · KPI: Profit per Active Customer in 2026 vs target
+# %%
 # Active customers in a year = distinct buyers with at least one revenue order (same as Power BI).
 # Existing buyers are active with probability 1 - (1 - h(1-q))^months; newcomers if their first order is not cancelled.
 def ppac_year(P, sim, months, year, scenario, rng):
@@ -322,9 +297,9 @@ note(40, "PPAC KPI",
      f"Forecast 2026 PPAC under A: ₹{R.loc[SC['A'],'p50']:,.0f} (P10–P90 ₹{R.loc[SC['A'],'p10']:,.0f}–₹{R.loc[SC['A'],'p90']:,.0f}); "
      f"probability of hitting target: A {R.loc[SC['A'],'prob_hit']:.0%}, B {R.loc[SC['B'],'prob_hit']:.0%}, C {R.loc[SC['C'],'prob_hit']:.0%}. PPAC is a ratio, so it barely moves with acquisition "
      f"scenarios; it moves with order frequency, order value and margin.")
-'''),
-    ("md", "### Q41 · Category demand (units) for 2026"),
-    ("code", r'''
+# %% [markdown]
+# ### Q41 · Category demand (units) for 2026
+# %%
 i26 = [i for i, m in enumerate(fc_months) if m.year == 2026]
 cu = sims["A"]["cat_units"][:, i26, :].sum(axis=1)
 cat_fc = pd.DataFrame({"p10": np.percentile(cu, 10, axis=0), "p50": np.percentile(cu, 50, axis=0), "p90": np.percentile(cu, 90, axis=0)}, index=CATS)
@@ -338,9 +313,9 @@ note(41, "Category demand",
      f"2026 units (scenario A, median): " + ", ".join(f"{c} {cat_fc.loc[c,'p50']:.0f}" for c in CATS) +
      f". Roughly {cat_fc.p50.sum()/4:.0f} units per quarter in total. Comparison with stock is not possible: "
      f"stock_quantity is a static snapshot unrelated to sales (audit Q15).")
-'''),
-    ("md", "### Q42 · Cancellations and returns next quarter"),
-    ("code", r'''
+# %% [markdown]
+# ### Q42 · Cancellations and returns next quarter
+# %%
 q1 = [i for i, m in enumerate(fc_months) if m.year == 2026 and m.quarter == 1]
 lost_orders = sims["A"]["orders"][:, q1].sum(axis=1) - sims["A"]["rev_orders"][:, q1].sum(axis=1)
 gp_per_order = P["pool_gp"].mean()
@@ -348,9 +323,9 @@ lo = np.percentile(lost_orders, [10, 50, 90])
 note(42, "Cancellations",
      f"Cancel/return rate posterior mean {q_mean:.1%}. 2026 Q1: median {lo[1]:.0f} lost orders (P10–P90 {lo[0]:.0f}–{lo[2]:.0f}), "
      f"≈ {L(lo[1] * gp_per_order)} profit forgone. Too few events to model drivers; track the rate monthly against ~5%.")
-'''),
-    ("md", "## Power BI exports"),
-    ("code", r'''
+# %% [markdown]
+# ## Power BI exports
+# %%
 NAMES = {"gross_profit": "Gross profit", "net_sales": "Net sales", "rev_orders": "Revenue orders", "new_buyers": "New buyers"}
 first_month = orders[orders.n == 1].groupby("m").size()
 act = (rev_o.groupby("m").agg(gross_profit=("gross_profit", "sum"), net_sales=("net_sales", "sum"), rev_orders=("order_id", "count"))
@@ -371,13 +346,8 @@ for label, r in R.iterrows():
                                         dict(scenario=label, metric="P(PPAC hits target)", p10=r.prob_hit, p50=r.prob_hit, p90=r.prob_hit)])])
 ann.to_csv(OUTPUT_DIR / "pbi_forecast_2026.csv", index=False)
 print(len(rows), "monthly rows;", len(ann), "annual rows")
-'''),
-    ("md", "## Summary"),
-    ("code", r'''
+# %% [markdown]
+# ## Summary
+# %%
 F = pd.DataFrame(findings); F.to_csv(OUTPUT_DIR / "forecast_findings.csv", index=False)
 pd.set_option("display.max_colwidth", None); F
-'''),
-]
-
-nbf.write(nb(cells), HERE / "03_forecast.ipynb")
-print("written 03_forecast.ipynb")

@@ -1,0 +1,10 @@
+{
+  "project": "RetailPulse-PBI",
+  "data_dir": "data",
+  "docs_dir": "../docs",
+  "pii": ["first_name", "last_name", "email", "phone"],
+  "brand": "#682EFF",
+  "accent": "#F05100",
+  "sequential": "Purples",
+  "note": "Used by _setup.py for notebooks 05-06 (viz_style). Notebooks 00-04 read analysis/data through src/metrics.py."
+}

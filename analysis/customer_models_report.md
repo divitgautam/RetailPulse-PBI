@@ -74,6 +74,5 @@ These levers stack, and most of their effect is additive.
 
 ```powershell
 cd D:\Wolf\PBI\RetailPulse-PBI\analysis
-python _make_customer_notebook.py
-jupyter nbconvert --to notebook --execute --inplace 04_customer_models.ipynb
+python _make_notebooks.py 04   # builds and executes from _cells/ (edit the cell files, never the .ipynb)
 ```

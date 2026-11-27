@@ -1,37 +1,20 @@
-"""Builds 04_customer_models.ipynb (questions 43-48). Run: python _make_customer_notebook.py"""
-from pathlib import Path
-import nbformat as nbf
-
-HERE = Path(__file__).parent
-
-
-def nb(cells):
-    book = nbf.v4.new_notebook()
-    book.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-    book.cells = [nbf.v4.new_markdown_cell(s.strip()) if k == "md" else nbf.v4.new_code_cell(s.strip())
-                  for k, s in cells]
-    return book
-
-
-cells = [
-    ("md", """
-# 04 · Customer models and scenarios
-
-Questions 43–48 from `analysis_questions.md`.
-
-| Q | Model |
-|---|---|
-| 43 | **BG/NBD**: probability each customer orders in the next 90 days, and whether they are still "alive" |
-| 44 | **BG/NBD + Gamma-Gamma**: expected 12-month gross profit per customer (customer lifetime value, CLV) |
-| 45 | Churn-risk list: valuable customers whose silence is longer than their own buying rhythm |
-| 46 | Scenario: cap item discounts at 10% and stop stacking discounts |
-| 47 | Scenario: 20% of the 80 never-ordered customers convert |
-| 48 | Scenario: repeat rate rises from 53% to 60%, and what that does to the PPAC KPI |
-
-BG/NBD and Gamma-Gamma are implemented directly with `scipy` (the same equations as the `lifetimes` package).
-Unit of time = **weeks**. Transactions = **revenue orders** (same-day orders merged). Value = **gross profit**.
-"""),
-    ("code", r'''
+# %% [markdown]
+# # 04 · Customer models and scenarios
+#
+# Questions 43–48 from `analysis_questions.md`.
+#
+# | Q | Model |
+# |---|---|
+# | 43 | **BG/NBD**: probability each customer orders in the next 90 days, and whether they are still "alive" |
+# | 44 | **BG/NBD + Gamma-Gamma**: expected 12-month gross profit per customer (customer lifetime value, CLV) |
+# | 45 | Churn-risk list: valuable customers whose silence is longer than their own buying rhythm |
+# | 46 | Scenario: cap item discounts at 10% and stop stacking discounts |
+# | 47 | Scenario: 20% of the 80 never-ordered customers convert |
+# | 48 | Scenario: repeat rate rises from 53% to 60%, and what that does to the PPAC KPI |
+#
+# BG/NBD and Gamma-Gamma are implemented directly with `scipy` (the same equations as the `lifetimes` package).
+# Unit of time = **weeks**. Transactions = **revenue orders** (same-day orders merged). Value = **gross profit**.
+# %%
 import sys, warnings
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
@@ -57,10 +40,9 @@ def note(q, topic, text):
     findings.append(dict(q=q, topic=topic, finding=text)); print(f"Q{q} · {topic}: {text}")
 def save(fig, name):
     fig.savefig(FIG / f"{name}.png", dpi=150, bbox_inches="tight"); plt.show()
-'''),
-
-    ("md", "## BG/NBD and Gamma-Gamma"),
-    ("code", r'''
+# %% [markdown]
+# ## BG/NBD and Gamma-Gamma
+# %%
 def rfm_table(tx: pd.DataFrame, end: pd.Timestamp) -> pd.DataFrame:
     """x = repeat purchases, t_x = time of last purchase (weeks since first), T = age (weeks), m = avg profit per order."""
     daily = tx[tx.order_date <= end].groupby(["customer_id", "order_date"]).gross_profit.sum().reset_index()
@@ -123,10 +105,9 @@ def gg_expected(g, n, m):
     pop_mean = v * p / (q - 1)
     w = p * n / (p * n + q - 1)
     return (1 - w) * pop_mean + w * m
-'''),
-
-    ("md", "## Q43 · Validate on held-out data: calibrate to Apr 2025, predict May–Oct 2025 (26 weeks)"),
-    ("code", r'''
+# %% [markdown]
+# ## Q43 · Validate on held-out data: calibrate to Apr 2025, predict May–Oct 2025 (26 weeks)
+# %%
 cal_end, hold_end = pd.Timestamp("2025-04-30"), DATA_END
 H = (hold_end - cal_end).days / 7
 cal = rfm_table(ro, cal_end)
@@ -152,9 +133,9 @@ note(43, "Model validation",
      f"{cal.actual_hold.sum():.0f} actual ({cal.pred_hold.sum()/cal.actual_hold.sum()-1:+.0%}). Ranking who will buy: AUC {auc_model:.2f} "
      f"(recency alone {auc_recency:.2f}, frequency alone {auc_freq:.2f}). "
      f"{'Useful for prioritising, not for certainty.' if auc_model >= .6 else 'No individual signal: neither the model nor recency or frequency can tell who will buy next. The customer-base simulation (03) forecast aggregate orders better (-1%).'}")
-'''),
-    ("md", "### Is there any difference between customers to model? (Poisson dispersion test)"),
-    ("code", r'''
+# %% [markdown]
+# ### Is there any difference between customers to model? (Poisson dispersion test)
+# %%
 from scipy import stats
 t_all = rfm_table(ro, DATA_END)
 lam = t_all.x.sum() / t_all["T"].sum()
@@ -166,9 +147,9 @@ note(43, "Customer heterogeneity",
      f"Repeat orders per buyer match a single shared Poisson rate of {lam*52/12:.1%}/month (dispersion {dispersion:.2f}, p={p_disp:.2f}). "
      f"BG/NBD agrees: its fitted parameters collapse to one rate with no drop-out. Buyers do not differ in how often they buy, "
      f"and nobody measurably 'churns': every buyer is equally likely to order next month.")
-'''),
-    ("md", "## Q43 · Score every customer as of 31 Oct 2025"),
-    ("code", r'''
+# %% [markdown]
+# ## Q43 · Score every customer as of 31 Oct 2025
+# %%
 full = rfm_table(ro, DATA_END)
 P = fit_bgnbd(full)
 full["p_alive"] = p_alive(P, full.x, full.t_x, full["T"])
@@ -182,9 +163,9 @@ note(43, "90-day purchase probability",
      f"Expected orders from all {len(full)} buyers in the next 90 days ≈ {expected_tx(P, 90/7, full.x, full.t_x, full['T']).sum():.0f}. "
      f"P(alive) is ~{full.p_alive.median():.0%} for everyone. Scores are near-identical, so **do not build propensity-based targeting** "
      f"on this data: give every buyer the same follow-up cadence.")
-'''),
-    ("md", "## Q44 · 12-month customer lifetime value (gross profit)"),
-    ("code", r'''
+# %% [markdown]
+# ## Q44 · 12-month customer lifetime value (gross profit)
+# %%
 corr = full.loc[full.x > 0, ["x", "m"]].corr().iloc[0, 1]
 mpos = full[full.m > 0]
 G = fit_gg(mpos.n.values.astype(float), mpos.m.values)
@@ -203,9 +184,9 @@ note(44, "12-month CLV",
      f"The total is the useful number (cross-check: 216 buyers x 3.6%/month x 12 x avg profit/order). "
      f"Frequency vs order-value correlation {corr:.2f} ({'independent, so Gamma-Gamma is valid' if abs(corr) < .3 else 'check independence'}). "
      f"No discounting applied over 12 months.")
-'''),
-    ("md", "## Q45 · Churn-risk list"),
-    ("code", r'''
+# %% [markdown]
+# ## Q45 · Churn-risk list
+# %%
 seq = ro.groupby(["customer_id", "order_date"]).size().reset_index().sort_values(["customer_id", "order_date"])
 seq["gap"] = seq.groupby("customer_id").order_date.diff().dt.days
 med_gap = seq.groupby("customer_id").gap.median()
@@ -215,10 +196,10 @@ full["silence_ratio"] = full.days_silent / full.own_median_gap_days
 risk = full[(full.x >= 1) & ((full.silence_ratio >= 2) | (full.p_alive < .5))].copy()
 risk["value_at_stake_12m"] = risk.n.clip(upper=12) / ((full["T"] / 52).clip(lower=1)).reindex(risk.index) * risk.exp_profit_per_order
 risk = risk.sort_values("value_at_stake_12m", ascending=False)
-info = cust.set_index("customer_id")[["first_name", "last_name", "segment", "state", "city"]]
-risk_out = risk.join(info)[["first_name", "last_name", "segment", "state", "n", "last", "days_silent", "own_median_gap_days",
+info = cust.set_index("customer_id")[["segment", "state", "city"]]   # customer_id only: no names in outputs
+risk_out = risk.join(info)[["segment", "state", "n", "last", "days_silent", "own_median_gap_days",
                             "silence_ratio", "p_alive", "value_at_stake_12m"]]
-display(risk_out.drop(columns=["first_name", "last_name"]).head(15))   # names stay in the local CSV only
+display(risk_out.head(15))
 risk_out.to_csv(OUTPUT_DIR / "churn_risk_customers.csv")
 # Does the silence rule predict anything? Apply it at Apr 2025 and check May-Oct 2025 purchases.
 d_ = ro.groupby(["customer_id", "order_date"]).size().reset_index()
@@ -234,11 +215,11 @@ note(45, "Churn risk",
      f"But the rule does not predict: applied at Apr 2025, flagged buyers ordered in the next 6 months at {vt.loc[True,'mean']:.0%} vs "
      f"{vt.loc[False,'mean']:.0%} for others (p={p_flag:.2f}). Long silence is normal for a ~4%/month buyer, not a churn signal. "
      f"Use output/churn_risk_customers.csv as a re-engagement contact list, not as a risk prediction.")
-'''),
-
-    ("md", "## Scenarios"),
-    ("md", "### Q46 · Cap item discounts at 10% and stop stacking (last 12 months re-priced)"),
-    ("code", r'''
+# %% [markdown]
+# ## Scenarios
+# %% [markdown]
+# ### Q46 · Cap item discounts at 10% and stop stacking (last 12 months re-priced)
+# %%
 l12 = lines[lines.is_revenue & (lines.order_date > DATA_END - pd.DateOffset(months=12))].copy()
 def reprice(df, item_cap=10, no_stack=True):
     d = df.copy()
@@ -268,9 +249,9 @@ note(46, "Discount cap",
      f"({r.uplift_pct.iloc[0]:+.1%}) if volume holds, {r.uplift_pct.iloc[2]:+.1%} if affected orders fall 10%. "
      f"It only stops paying off if {r.breakeven_volume_loss.iloc[0]:.0%} of affected volume is lost. EDA Q28 found discounts do not "
      f"drive repeat buying, so a large loss is unlikely.")
-'''),
-    ("md", "### Q47 · 20% of the 80 never-ordered customers convert"),
-    ("code", r'''
+# %% [markdown]
+# ### Q47 · 20% of the 80 never-ordered customers convert
+# %%
 never = int((cust.lifetime_orders == 0).sum())
 conv = round(never * .2)
 first_orders = ro.sort_values("order_date").groupby("customer_id").head(1)
@@ -284,9 +265,9 @@ note(47, "Activation",
      f"₹{first_gp:,.0f}) plus ≈ {L(uplift_repeat)} from their repeat orders in the following 12 months "
      f"({repeat_12m_new:.2f} expected repeats each): ≈ {L(uplift_first + uplift_repeat)} in total, about "
      f"{(uplift_first + uplift_repeat) / 9_690_000:.0%} of the 2026 base forecast.")
-'''),
-    ("md", "### Q48 · Repeat rate 53% → 60%: profit and the PPAC KPI"),
-    ("code", r'''
+# %% [markdown]
+# ### Q48 · Repeat rate 53% → 60%: profit and the PPAC KPI
+# %%
 buyers = int((cust.lifetime_orders > 0).sum()); rec = int((cust.customer_type == "Recurring").sum())
 target_rec = round(buyers * .60); extra = target_rec - rec
 gp_per_order = ro[ro.order_date > DATA_END - pd.DateOffset(months=12)].gross_profit.mean()
@@ -300,15 +281,14 @@ note(48, "Repeat rate",
      f"At ₹{gp_per_order:,.0f} profit per order that adds ≈ {L(uplift)} of profit. But PPAC would move from ₹{ppac26:,} to "
      f"≈ ₹{ppac_new:,.0f}: it FALLS, because each re-activated buyer adds one average order but a whole extra 'active customer'. "
      f"PPAC rewards deepening existing relationships, not widening them; track it alongside total gross profit and repeat rate.")
-'''),
-
-    ("md", "## Outputs"),
-    ("code", r'''
+# %% [markdown]
+# ## Outputs
+# %%
 scores = full.join(info).join(cust.set_index("customer_id")[["customer_type"]])
 rfm = pd.read_csv(OUTPUT_DIR / "rfm_segments.csv").set_index("customer_id")[["segment"]].rename(columns={"segment": "rfm_segment"})
 scores = scores.join(rfm)
 scores["churn_risk"] = scores.index.isin(risk.index)
-cols = ["first_name", "last_name", "segment", "state", "customer_type", "rfm_segment", "n", "first", "last", "days_silent",
+cols = ["segment", "state", "customer_type", "rfm_segment", "n", "first", "last", "days_silent",
         "p_alive", "p_order_90d", "exp_orders_12m", "exp_profit_per_order", "clv_12m", "churn_risk"]
 scores[cols].sort_values("clv_12m", ascending=False).to_csv(OUTPUT_DIR / "customer_scores.csv")
 R46.to_csv(OUTPUT_DIR / "scenario_discount_cap.csv", index=False)
@@ -331,8 +311,3 @@ levers.to_csv(OUTPUT_DIR / "pbi_levers.csv", index=False)
 display(levers)
 F = pd.DataFrame(findings); F.to_csv(OUTPUT_DIR / "customer_model_findings.csv", index=False)
 pd.set_option("display.max_colwidth", None); F
-'''),
-]
-
-nbf.write(nb(cells), HERE / "04_customer_models.ipynb")
-print("written 04_customer_models.ipynb")

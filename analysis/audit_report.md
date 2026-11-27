@@ -58,8 +58,7 @@ Unique keys (order items, products, SKUs, emails) · no orphan customers or prod
 
 ```powershell
 cd D:\Wolf\PBI\RetailPulse-PBI\analysis
-python _make_notebooks.py
-jupyter nbconvert --to notebook --execute --inplace 00_load_clean.ipynb 01_audit.ipynb
+python _make_notebooks.py 00 01   # builds and executes from _cells/ (edit the cell files, never the .ipynb)
 ```
 
 `00_load_clean` writes `data/*.parquet` and asserts that the totals match Power BI. Later notebooks should load from those files.

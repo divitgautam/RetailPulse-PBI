@@ -1,0 +1,4 @@
+test,unit,metric,baseline,mde,n_arm,available,run,guardrail
+"Cap item discounts at 10%, no stacking",order (checkout),gross profit per order,"₹72,924 (sd ₹61,385)","+10% (₹7,292)",1113,11 orders / month,205 months (~17 years); 6 months detects +59%,"cancellation rate, orders per customer"
+Second-order nudge to one-time buyers,one-time buyer,2nd order within 180 days,20% (Kaplan-Meier),+10 pp,292,104 one-time buyers now,not powered: 52/arm detects +25.5 pp,"unsubscribe rate, discount cost"
+First-order offer to never-ordered customers,registered customer,first order within 90 days,5% (assumed),+10 pp,133,80 never-ordered,40/arm detects +21.5 pp,profit per first order

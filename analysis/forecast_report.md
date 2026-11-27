@@ -102,8 +102,7 @@ Quarterly splits are in the notebook. Checking these against stock is **not poss
 
 ```powershell
 cd D:\Wolf\PBI\RetailPulse-PBI\analysis
-python _make_forecast_notebook.py
-jupyter nbconvert --to notebook --execute --inplace 03_forecast.ipynb
+python _make_notebooks.py 03   # builds and executes from _cells/ (edit the cell files, never the .ipynb)
 ```
 
 ## Next step
