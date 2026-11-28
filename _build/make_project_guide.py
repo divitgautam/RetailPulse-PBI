@@ -260,11 +260,14 @@ sc_path = DOCS / "review" / "scorecard.md"
 SCORECARD = r"D:\Wolf\PBI\_knowledge\dashboard_scorecard.md"
 if sc_path.exists():
     sc_text = sc_path.read_text(encoding="utf-8")
-    rows = [r.strip().strip("|").split("|") for r in sc_text.splitlines() if re.match(r"^\|\s*\d+\s*\|", r)]
-    sc = pd.DataFrame([[c.strip() for c in r[:5]] for r in rows], columns=["#", "Criterion", "Before", "After", "What changed"])
-    tot = re.search(r"\*\*Total\*\*\s*\|\s*\*\*([\d.]+)[^|]*\|\s*\*\*([\d.]+)", sc_text)
-    lead = (f"Scored against <code>{SCORECARD}</code>: {tot.group(1)} before the review, "
-            f"{tot.group(2)} after." if tot else "Scored against the 10-point dashboard scorecard.")
+    # the scorecard keeps every round, newest first: use the first (latest) table only
+    latest = sc_text.split("\n## ")[1] if "\n## " in sc_text else sc_text
+    head = latest.splitlines()[0]
+    rows = [r.strip().strip("|").split("|") for r in latest.splitlines() if re.match(r"^\|\s*\d+\s*\|", r)][:10]
+    cols = [c.strip() for c in next(r for r in latest.splitlines() if r.startswith("| #")).strip().strip("|").split("|")][:5]
+    sc = pd.DataFrame([[c.strip() for c in r[:5]] for r in rows], columns=cols)
+    lead = (f"Scored against <code>{SCORECARD}</code>. Latest: {head}. History: 6.25 at the first review, 9.75 before the "
+            "November 2026 revisit, 7.0 when a clipped button label triggered the text gate, then 10.0.")
     sections.append(section("11b", "Expert review: the 10-point scorecard", lead,
         table(sc, cls="small") +
         callout("How it was run.", "Score from evidence (four PDF exports, the TMDL, the Best Practice Analyzer, the Python "
@@ -322,6 +325,26 @@ sections.append(section(14, "Customer models", "Notebook <code>04_customer_model
                                 "'silence is not churn', so win-back budgets shouldn't be targeted by score.", "ok") +
                         callout("Privacy.", "Customer-level scores (with names) stay in git-ignored files: <code>customer_scores.csv</code>, "
                                 "<code>churn_risk_customers.csv</code>.", "warn")))
+
+# ------------------------------------------------------------------ 14b data science review and deep dives (notebooks 05, 06)
+DS = DOCS / "ds"
+dsum = pd.read_csv(ROOT / "analysis" / "output" / "data_science_summary.csv")
+tests = pd.read_csv(ROOT / "analysis" / "output" / "test_designs.csv")
+ds_figs = [("q2_recurring_multiplier.png", "2.8x per buyer is 1.1x per order"), ("q4_discount_volume.png", "Discounts buy no extra units"),
+           ("q7_driver_decomposition.png", "Why 2024 fell: customers and margin"), ("q10_concentration_null.png", "Concentration vs a fair null"),
+           ("q9_cancellation_drivers.png", "Cancellations: one hypothesis, no proof"), ("q12_test_sizing.png", "Sample size vs what exists")]
+ds_grid = "".join(f'<figure><img src="{uri(DS / f)}"><figcaption>{c}</figcaption></figure>' for f, c in ds_figs)
+sections.append(section("14b", "Data science review and deep dives",
+                        "Notebooks <code>05_data_science</code> and <code>06_deep_dives</code>: how sure each dashboard claim is, why profit "
+                        "moved, and which recommendations can be tested. Full write-up: <code>docs/data_science_review.md</code>.",
+                        table(dsum, ["claim", "estimate", "95% CI / test", "method"], "small") +
+                        f'<div class="grid2">{ds_grid}</div>' +
+                        "<h3>Recommendations as tests</h3>" + table(tests, ["test", "unit", "metric", "baseline", "n_arm", "run"], "small") +
+                        callout("Honesty rules applied.", "Intervals on every claim, nulls reported with the smallest effect they still allow, "
+                                "a fair random baseline for concentration (every customer keeps one order), a multiple-comparison bar for "
+                                "the cancellation scan, and no causal claims from observational data.", "ok") +
+                        callout("What it changed.", "The 2.8x card is read as a frequency story, PPAC's year-on-year change is treated as noise, "
+                                "and the discount cap became a monitored rollout because no A/B test can be powered at 11 orders a month.")))
 
 # ------------------------------------------------------------------ 15 levers
 lv = levers.copy()

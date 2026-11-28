@@ -21,7 +21,7 @@ from statsmodels.tsa.seasonal import STL
 from src.metrics import DATA_DIR, OUTPUT_DIR, DATA_END
 pd.set_option("display.max_columns", 40); pd.set_option("display.width", 200)
 pd.set_option("display.float_format", lambda v: f"{v:,.2f}")
-TEAL, AMBER, NAVY, CORAL, SLATE = "#0E7C86", "#F2A541", "#14213D", "#E4572E", "#5B6C8F"
+TEAL, AMBER, NAVY, CORAL, SLATE = "#682EFF", "#F05100", "#030734", "#C0392B", "#5B6C86"
 sns.set_theme(style="whitegrid", palette=[TEAL, AMBER, NAVY, CORAL, SLATE])
 FIG = OUTPUT_DIR / "figures"; FIG.mkdir(parents=True, exist_ok=True)
 L = lambda v: f"₹{v/1e5:,.1f} L"   # lakh formatting

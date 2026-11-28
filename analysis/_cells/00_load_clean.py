@@ -22,7 +22,7 @@ from src.metrics import (load_raw, load_clean, dedupe_customers, reconcile, RAW_
                          DATA_DIR, OUTPUT_DIR, DATA_END, NON_REVENUE_STATUSES)
 pd.set_option("display.max_columns", 50); pd.set_option("display.width", 200)
 pd.set_option("display.float_format", lambda v: f"{v:,.2f}")
-sns.set_theme(style="whitegrid", palette=["#0E7C86", "#F2A541", "#14213D", "#E4572E", "#5B6C8F"])
+sns.set_theme(style="whitegrid", palette=["#682EFF", "#F05100", "#030734", "#C0392B", "#5B6C86"])
 DATA_DIR.mkdir(parents=True, exist_ok=True); OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 FIG_DIR = OUTPUT_DIR / "figures"; FIG_DIR.mkdir(exist_ok=True)
 # %%

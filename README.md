@@ -50,13 +50,16 @@ Five pages in the InXiteOut palette (navy `#030734`, violet `#682EFF`, lilac `#C
 | Category detail | Drill-through page: right-click a category for its subcategories, discounts, quarterly trend and top products |
 | Clear slicers | Button on pages 1-3 that resets every slicer on the page (the category charts use Power BI's standard tooltip with right-click drill-through) |
 
-**Report design (v2, scored 9.75/10 on [a 10-point dashboard scorecard](docs/review/scorecard.md), up from 6.25):**
+**Report design (v3, scored 10/10 on [a 10-point dashboard scorecard](docs/review/scorecard.md), up from 6.25 and 9.75; no score caps):**
 - **Titles:** every page and chart title states its finding, and 18 title measures keep the numbers in step with the Segment, State, Year and Scenario slicers.
 - **Units:** Indian units throughout: rupees under ₹1 L, then ₹ L (lakh) and ₹ Cr (crore).
 - **Cards:** every KPI card has a ▲▼ change line (like-for-like Jan–Oct vs last year, or vs target) or a context line.
 - **Honest charts:** no dual-axis charts, and lines are straight rather than smoothed.
-- **Every page:** a footer with the source, refresh date and caveats, plus a page navigator.
-- **Accessibility:** alt text on all 118 visuals, AA-contrast status colours, colours checked with a colour-blindness simulation, and a phone layout for each page.
+- **Every page:** a footer with the source, refresh date and caveats, plus a page navigator; pages 1-3 also have a Clear slicers button.
+- **Checked before every Desktop open:** one preflight command runs a model lint, two Best Practice Analyzer rule sets, a layout check that
+  measures every title and change line, and a data-cache check; every dynamic title was also evaluated in the live model for every slicer combination.
+- **Accessibility:** alt text on all 115 visuals, AA-contrast captions and status colours, colours checked with a colour-blindness simulation, and a phone layout for each page (one KPI card per row).
+- **Verified in Desktop:** drill-through and phone layout ([screenshots](docs/review/)), Clear slicers by hand. A custom report-page tooltip was removed because it did not render in the Desktop build used.
 
 | | | |
 |---|---|---|
@@ -67,7 +70,7 @@ Five pages in the InXiteOut palette (navy `#030734`, violet `#682EFF`, lilac `#C
 - Star schema: an `Order_Items` fact table with `Customers`, `Products` and `Date` dimensions.
 - 170 DAX measures in `_Measures`, organised in 7 display folders (6 holds the card text and change lines, 7 the title measures).
 - Every visible table, column and measure has a description.
-- Best Practice Analyzer: 27 of 27 rules pass ([results](docs/review/bpa_results.json)).
+- Best Practice Analyzer: 27 of 27 rules pass ([results](docs/review/bpa_results.json)), and Tabular Editor's 71 Microsoft rules report no failures (fact columns hidden, documented exceptions only).
 - Auto date/time is off; there is one marked `Date` table.
 
 **Data fixes in Power Query:**
@@ -88,8 +91,25 @@ Five pages in the InXiteOut palette (navy `#030734`, violet `#682EFF`, lilac `#C
 | `02_eda` | Q19–36: trends, cohorts, survival curve, RFM, basket, discounts | [eda_report.md](analysis/eda_report.md) |
 | `03_forecast` | Q37–42: customer-base simulation, backtest, scenarios | [forecast_report.md](analysis/forecast_report.md) |
 | `04_customer_models` | Q43–48: BG/NBD, Gamma-Gamma CLV, churn test, lever scenarios | [customer_models_report.md](analysis/customer_models_report.md) |
+| `05_data_science` | How sure is each dashboard claim? Intervals, tests, effect sizes | [data_science_review.md](docs/data_science_review.md) |
+| `06_deep_dives` | Root cause of the 2024 drop, 2024→2025 bridge, cancellations, concentration vs a fair null, stock, test sizing | [data_science_review.md](docs/data_science_review.md) |
 
-All 48 questions are listed in [analysis_questions.md](analysis_questions.md). Business rules live in one place, [`analysis/src/metrics.py`](analysis/src/metrics.py), and mirror the DAX definitions.
+All 48 original questions are listed in [analysis_questions.md](analysis_questions.md). Business rules live in one place, [`analysis/src/metrics.py`](analysis/src/metrics.py), and mirror the DAX definitions; [`_build/reconcile.py`](_build/reconcile.py) recomputes all 31 dashboard numbers independently ([31 of 31 match](docs/reconciliation.md)).
+
+### What the analysis adds to the dashboard
+
+The data science review asks how sure each dashboard claim is. Every chart is in the [analysis gallery](docs/analysis_gallery.md).
+
+- **"Recurring buyers earn 2.8x" is about order count.** Per order, recurring buyers earn only 1.1x (95% CI 0.93 to 1.34), so the lever is a second order, not a bigger basket.
+- **Discounts give margin away.** Margin falls with discount by arithmetic, and discounted lines sell no more units (1.36 vs 1.39 per line, p = 0.75).
+- **2024's 21% profit drop was customers and margin.** An exact driver split shows 24 fewer active customers (−₹22.3 L) and a thinner margin (−₹9.5 L); 2025's recovery is six more customers, the rest is noise.
+- **Some dashboard movements are noise.** PPAC's −1.3% has a 95% interval of −27% to +36%, Retail vs Wholesale repeat rates do not differ, and profit is no more concentrated than a fair random baseline (Gini 0.44 vs 0.42).
+- **No lever can be A/B-tested at this volume.** At about 11 orders a month, a discount-cap test would need 1,113 orders per arm (~17 years), so the review recommends a monitored rollout with a pre-registered stop rule, and learning pilots for the CRM ideas.
+
+| | |
+|---|---|
+| ![Per buyer vs per order](docs/ds/q2_recurring_multiplier.png) | ![Discounts and volume](docs/ds/q4_discount_volume.png) |
+| ![Driver decomposition](docs/ds/q7_driver_decomposition.png) | ![Test sizing](docs/ds/q12_test_sizing.png) |
 
 ---
 
@@ -101,7 +121,7 @@ RetailPulse-PBI.SemanticModel/  Model as TMDL: tables, DAX measures, Power Query
 RetailPulse-PBI.Report/         Report as PBIR JSON: pages, visuals, theme
 analysis/                       Notebooks, reports, shared metrics module, outputs and figures
 _build/                         Generators for the model (TMDL), report pages (PBIR) and LinkedIn visuals
-docs/                           Approach diagram, insights card, dashboard images, LinkedIn post
+docs/                           Dashboard images, data science review and charts (ds/), analysis gallery, reconciliation, LinkedIn post
 ```
 
 ## How to run
@@ -117,16 +137,17 @@ docs/                           Approach diagram, insights card, dashboard image
 
 ```bash
 pip install -r requirements.txt
-cd analysis
-jupyter nbconvert --to notebook --execute --inplace 00_load_clean.ipynb 01_audit.ipynb 02_eda.ipynb 03_forecast.ipynb 04_customer_models.ipynb
+python _build/prepare.py             # clean tables without personal fields
+python _build/reconcile.py           # recompute the 31 dashboard numbers independently
+python analysis/_make_notebooks.py   # build and execute notebooks 00-06 from analysis/_cells (about 3 minutes)
 ```
 
-The notebooks are generated by the `_make_*.py` scripts, so edit those and rebuild rather than editing the notebooks directly.
+The notebooks are generated from the cell files in `analysis/_cells/`, so edit those and rebuild rather than editing the notebooks directly.
 
 ## Caveats
 
 - The dataset shows signs of being **synthetic**: every email is on `example.com`, tax rates vary randomly within a product type, SKU prefixes don't match categories, and buyers are statistically identical. The methods transfer to real data; the specific numbers are illustrative.
-- Customer-level outputs (names, scores) are excluded from the repository on purpose.
+- Customer-level outputs (scores, churn lists) are excluded from the repository on purpose, and names, emails and phones are dropped before any analysis.
 
 ## Tools
 

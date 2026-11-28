@@ -79,3 +79,42 @@ Cheapest lever: cap discounts at 10%, no stacking, worth +₹12 L.
 Project (RetailPulse-PBI): <GitHub link>
 
 #PowerBI #DataAnalytics #Python #Forecasting
+
+---
+
+## Update post: the November 2026 revisit (copy from here)
+
+**Attach, in this order:**
+1. `docs/ds/q2_recurring_multiplier.png`
+2. `docs/ds/q7_driver_decomposition.png`
+3. `docs/ds/q4_discount_volume.png`
+4. `docs/ds/q12_test_sizing.png`
+5. `docs/dashboard/01_customer_retention.png`
+
+Replace `<GitHub link>` before posting. About 1,900 characters.
+
+I went back to my RetailPulse Power BI project and asked a harder question: how sure am I of each number on the dashboard?
+
+The dashboard went from 9.75 to 10/10 on my own scorecard: tighter cards and titles, a Clear slicers button, and a phone layout that no longer cuts text off. The bigger change was underneath it. Every headline number is now recomputed independently from the source (31 of 31 match), and every claim got a confidence interval.
+
+Three things changed how I read my own report:
+
+🔁 "Recurring buyers earn 2.8x" is mostly about order count. Per order, they earn only 1.1x (95% CI 0.93 to 1.34). The lever is a second order, not a bigger basket.
+
+📉 The 2024 profit drop had two causes. An exact driver split shows 24 fewer active customers (−₹22 L) and a thinner margin (−₹9.5 L). The 2025 recovery is six more customers; the rest sits inside the noise.
+
+💸 Discounts give margin away. Discounted lines sell no more units (1.36 vs 1.39 per line, p = 0.75), so the margin falls by arithmetic alone.
+
+And two honest nulls:
+→ The −1.3% change in profit per customer has an interval of −27% to +36%. It is noise, and so is the gap between Retail and Wholesale repeat rates.
+→ At about 11 orders a month, a discount-cap A/B test would need 1,113 orders per arm, roughly 17 years. So the recommendation became a monitored rollout with a stop rule set in advance, not "run a test".
+
+The data also look generated (flat weekdays, no correlation between price, quantity and discount), so I framed every finding as a hypothesis.
+
+What I'd tell anyone building dashboards: a chart that moves is not a finding until you know how much it would move by chance.
+
+Built with Power BI (DAX, PBIR and TMDL generated as code), Python (pandas, statsmodels, scipy) and a preflight that checks the model and layout before every Desktop open.
+
+Project, notebooks and the full data science review: <GitHub link>
+
+#PowerBI #DataScience #Analytics #Python #Statistics
