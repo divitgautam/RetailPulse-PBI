@@ -1,0 +1,36 @@
+{
+ "delta_chars": {
+  "Δ Buyers": 24,
+  "Δ Repeat Rate": 19,
+  "Δ Recurring Profit Share": 22,
+  "Δ Value Multiplier": 20,
+  "Δ Avg Orders": 21,
+  "Δ Never Ordered": 18,
+  "Δ Top Category": 24,
+  "Δ Lowest Category": 24,
+  "Δ PPAC Target": 22,
+  "Δ F26 Gross Profit": 23,
+  "Δ F26 Orders": 21,
+  "Δ F26 New Buyers": 21,
+  "Δ F26 PPAC": 24,
+  "Δ Loss Lines": 23,
+  "Δ Category Margin": 24,
+  "Δ Category Share": 17,
+  "Δ Gross Profit": 22,
+  "Δ Net Sales": 22,
+  "Δ Gross Margin": 22,
+  "Δ Discount Rate": 22,
+  "Δ PPAC": 22,
+  "Δ Orders per Customer": 22,
+  "Δ AOV": 22,
+  "Δ Active Customers": 22
+ },
+ "title_chars": {
+  "Title New Buyers": 48,
+  "Title Order Frequency": 40,
+  "Title Value per Customer": 49,
+  "Title Profit by Type": 49,
+  "Title Segment": 48,
+  "Title PPAC Segment": 54
+ }
+}

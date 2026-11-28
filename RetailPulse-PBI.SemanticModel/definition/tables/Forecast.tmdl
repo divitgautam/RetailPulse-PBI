@@ -1,13 +1,13 @@
 /// Monthly history (Jan 2023-Oct 2025) and simulated forecast (Nov 2025-Dec 2026) by scenario and metric. From analysis/output/pbi_forecast.csv: re-run the notebooks, then refresh.
 table Forecast
-	lineageTag: 14a3344b-f9ec-406f-9e3e-a667949305a4
+	lineageTag: 039771b4-3be1-57c6-8794-817f194fbf83
 
 	/// Acquisition scenario (relates to Scenario).
 	column Scenario
 		dataType: string
 		isHidden
 		isAvailableInMdx: false
-		lineageTag: 452b3bb6-8018-48f2-abf2-832822256ce5
+		lineageTag: 49249b97-def5-5234-a1d4-bcfce7351d0d
 		summarizeBy: none
 		sourceColumn: Scenario
 
@@ -17,16 +17,18 @@ table Forecast
 	column Month
 		dataType: dateTime
 		formatString: mmm yyyy
-		lineageTag: 99a16135-1f40-4bb3-9946-1553ca1a64d4
+		lineageTag: e7de2c2b-323f-51d6-8805-9718c7b3cf41
 		summarizeBy: none
 		sourceColumn: Month
 
 		annotation SummarizationSetBy = User
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Gross profit, Net sales, Revenue orders or New buyers.
 	column Metric
 		dataType: string
-		lineageTag: c0d4d6dd-2798-4e86-9d26-1ce182efa81e
+		lineageTag: 475cb62d-d06a-5596-9e6e-923085ff24e5
 		summarizeBy: none
 		sourceColumn: Metric
 
@@ -35,17 +37,19 @@ table Forecast
 	/// Actual or Forecast row.
 	column Kind
 		dataType: string
-		lineageTag: 4be2a84d-de1d-4253-81ef-75d2ef1cbf38
+		lineageTag: 546651d4-2520-5811-896e-1f06f95510a6
 		summarizeBy: none
 		sourceColumn: Kind
 
 		annotation SummarizationSetBy = User
 
-	/// Actual monthly value (history rows).
+	/// Actual monthly value (history rows; read through the Fcst measures).
 	column Actual
 		dataType: decimal
+		isHidden
 		formatString: #,##0
-		lineageTag: 6cc7044c-2046-4b0c-8f42-9d803055e604
+		isAvailableInMdx: false
+		lineageTag: 072cc55e-e6a3-5e28-b869-5647f0e7a39c
 		summarizeBy: none
 		sourceColumn: Actual
 
@@ -54,8 +58,10 @@ table Forecast
 	/// Forecast low case (10th percentile of 2,000 runs).
 	column P10
 		dataType: decimal
+		isHidden
 		formatString: #,##0
-		lineageTag: 2b03a608-7d05-42e7-9d39-8f32ac8e2fb8
+		isAvailableInMdx: false
+		lineageTag: e1484959-1dcb-55da-9b3b-96f73adc6c07
 		summarizeBy: none
 		sourceColumn: P10
 
@@ -64,8 +70,10 @@ table Forecast
 	/// Forecast median.
 	column P50
 		dataType: decimal
+		isHidden
 		formatString: #,##0
-		lineageTag: 5bc8bbeb-d06e-40f4-8440-56f4e89b5fd5
+		isAvailableInMdx: false
+		lineageTag: 19eebd36-8356-5728-80a0-9561a423d125
 		summarizeBy: none
 		sourceColumn: P50
 
@@ -74,8 +82,10 @@ table Forecast
 	/// Forecast high case (90th percentile).
 	column P90
 		dataType: decimal
+		isHidden
 		formatString: #,##0
-		lineageTag: 3e67d246-dbbe-49d7-b8e3-09ebeae6c3ad
+		isAvailableInMdx: false
+		lineageTag: 6a896af7-eb34-5327-8fc5-624f125661ef
 		summarizeBy: none
 		sourceColumn: P90
 

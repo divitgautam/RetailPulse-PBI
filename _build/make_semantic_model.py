@@ -29,8 +29,14 @@ def w(path: Path, text: str):
     path.write_text(text, encoding="utf-8", newline="")
 
 
-def lt() -> str:
-    return f"lineageTag: {uuid.uuid4()}"
+_LT_SEEN: dict = {}
+
+
+def lt(key: str = "object") -> str:
+    """Deterministic lineage tag (uuid5 of key + occurrence number), so regenerating the model does not give every
+    object a new identity in Desktop or rewrite every line of the TMDL diff."""
+    n = _LT_SEEN[key] = _LT_SEEN.get(key, 0) + 1
+    return f"lineageTag: {uuid.uuid5(uuid.NAMESPACE_URL, f'retailpulse-pbi/{key}#{n}')}"
 
 
 q = lambda n: f"'{n}'" if any(ch in n for ch in " -&()%") else n
@@ -75,8 +81,11 @@ w(DEFN / "expressions.tmdl",
 
 # ---------------------------------------------------------------- column / table writers
 def column(name, dtype, desc, fmt=None, hidden=False, key=False, category=None, folder=None, sort_by=None, expr=None,
-           source=None, inferred=False):
-    """One TMDL column. expr = DAX calculated column; inferred = column of a calculated table."""
+           source=None, inferred=False, mdx=None, ignore=None):
+    """One TMDL column. expr = DAX calculated column; inferred = column of a calculated table.
+    mdx: override isAvailableInMdx (hidden non-key columns default to false; a sort-by target must stay true).
+    ignore: (rule IDs, reason) for a column-level Best Practice Analyzer ignore (Tabular Editor does not apply
+    table-level ignores to columns); the reason stays here, next to the rule it silences."""
     s = f"{T}/// {desc}\n" if desc else ""
     s += f"{T}column {q(name)}" + (f" = {expr}" if expr else "") + "\n" + (f"{T * 2}dataType: {dtype}\n" if dtype else "")
     if fmt: s += f"{T * 2}formatString: {fmt}\n"
@@ -85,11 +94,14 @@ def column(name, dtype, desc, fmt=None, hidden=False, key=False, category=None, 
     if category: s += f"{T * 2}dataCategory: {category}\n"
     if folder: s += f"{T * 2}displayFolder: {folder}\n"
     if sort_by: s += f"{T * 2}sortByColumn: {q(sort_by)}\n"
-    if hidden and not key: s += f"{T * 2}isAvailableInMdx: false\n"
-    s += f"{T * 2}{lt()}\n{T * 2}summarizeBy: none\n"
+    if ((hidden and not key) if mdx is None else not mdx): s += f"{T * 2}isAvailableInMdx: false\n"
+    s += f"{T * 2}{lt('column/' + name)}\n{T * 2}summarizeBy: none\n"
     if inferred: s += f"{T * 2}isNameInferred\n{T * 2}sourceColumn: [{name}]\n"
     elif not expr: s += f"{T * 2}sourceColumn: {source or name}\n"
-    return s + f"\n{T * 2}annotation SummarizationSetBy = User\n\n"
+    s += f"\n{T * 2}annotation SummarizationSetBy = User\n"
+    if ignore:
+        s += f"\n{T * 2}annotation BestPracticeAnalyzer_IgnoreRules = " + json.dumps({"RuleIDs": list(ignore[0])}) + "\n"
+    return s + "\n"
 
 
 def m_table(name, desc, cols, m, extra=""):
@@ -122,7 +134,8 @@ in
     Renamed"""
 LIFE = "Customer Behaviour"
 cust_cols = [
-    ("Customer ID", "string", "Customer identifier (key). Duplicates in the source are collapsed to the most complete row.", {"key": True}),
+    ("Customer ID", "string", "Customer identifier (key). Duplicates in the source are collapsed to the most complete row.",
+     {"key": True, "ignore": (["HIDE_FOREIGN_KEYS"], "dimension key; flagged only because the fact's foreign key has the same name")}),
     ("Join Date", "dateTime", "Date the customer registered. The last sign-up is 25 Sep 2024.", {"fmt": "dd-mmm-yyyy"}),
     ("City", "string", "Customer city.", {"category": "City"}),
     ("State", "string", "Customer state.", {"category": "StateOrProvince"}),
@@ -159,7 +172,8 @@ products_tbl_m = f"""let
 in
     Renamed"""
 m_table("Products", "Product dimension. SKU prefixes don't match categories, so SKU is not loaded.", [
-    ("Product ID", "string", "Product identifier (key).", {"key": True}),
+    ("Product ID", "string", "Product identifier (key).",
+     {"key": True, "ignore": (["HIDE_FOREIGN_KEYS"], "dimension key; flagged only because the fact's foreign key has the same name")}),
     ("Product Name", "string", "Product name.", {}),
     ("Category", "string", "Product category (5).", {}),
     ("Subcategory", "string", "Product subcategory.", {}),
@@ -207,9 +221,10 @@ m_table("Order_Items", "Order-line fact: 1,500 lines. Amounts exclude tax and sh
     ("Payment Method", "string", "Payment method.", {}),
     ("Order Discount %", "int64", "Order-level discount in percent.", {"fmt": "0"}),
     ("Product ID", "string", "Product key.", {"hidden": True}),
-    ("Quantity", "int64", "Units on the line.", {"fmt": "#,##0"}),
+    ("Quantity", "int64", "Units on the line (aggregated in measures).", {"fmt": "#,##0", "hidden": True}),
     ("Unit Price", "decimal", "List price per unit.", {"fmt": f"{RUPEE}#,##0.00"}),
-    ("Item Discount %", "int64", "Item-level discount in percent.", {"fmt": "0"}),
+    ("Item Discount %", "int64", "Item-level discount in percent (sort key of Item Discount Band, so it stays available in MDX).",
+     {"fmt": "0", "hidden": True, "mdx": True}),
     ("Gross Amount", "decimal", "Unit price x quantity, before discounts.", {"fmt": f"{RUPEE}#,##0.00", "hidden": True, "folder": CALC}),
     ("Net Sales", "decimal", "Gross amount after item and order discounts (excl. tax and shipping).", {"fmt": f"{RUPEE}#,##0.00", "hidden": True, "folder": CALC}),
     ("COGS", "decimal", "Product cost price x quantity.", {"fmt": f"{RUPEE}#,##0.00", "hidden": True, "folder": CALC}),
@@ -226,7 +241,7 @@ date_dax = ('ADDCOLUMNS ( CALENDAR ( DATE ( YEAR ( MIN ( Order_Items[Order Date]
             '"Month No", MONTH ( [Date] ), "Month", FORMAT ( [Date], "MMM" ), "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ), '
             '"Year Month", FORMAT ( [Date], "MMM yy" ), "Year Month Key", YEAR ( [Date] ) * 100 + MONTH ( [Date] ) )')
 dcols = [("Date", "dateTime", "Calendar date (key).", {"fmt": "dd-mmm-yyyy", "key": True}),
-         ("Year", "int64", "Calendar year.", {"fmt": "0"}),
+         ("Year", "int64", "Calendar year.", {"fmt": "0", "ignore": (["HIDE_FACT_TABLE_COLUMNS"], "dimension attribute behind the year slicer")}),
          ("Quarter", "string", "Calendar quarter, Q1-Q4.", {}),
          ("Year Quarter", "string", "Year and quarter, e.g. 2025 Q3.", {}),
          ("Month No", "int64", "Month number, 1-12 (sorts Month).", {"fmt": "0"}),
@@ -265,30 +280,31 @@ csv_table("Forecast", "pbi_forecast.csv", "Monthly history (Jan 2023-Oct 2025) a
     ("month", "dateTime", "Month of the history or forecast value.", {"fmt": "mmm yyyy"}),
     ("metric", "string", "Gross profit, Net sales, Revenue orders or New buyers.", {}),
     ("kind", "string", "Actual or Forecast row.", {}),
-    ("actual", "decimal", "Actual monthly value (history rows).", {"fmt": "#,##0"}),
-    ("p10", "decimal", "Forecast low case (10th percentile of 2,000 runs).", {"fmt": "#,##0"}),
-    ("p50", "decimal", "Forecast median.", {"fmt": "#,##0"}),
-    ("p90", "decimal", "Forecast high case (90th percentile).", {"fmt": "#,##0"}),
+    ("actual", "decimal", "Actual monthly value (history rows; read through the Fcst measures).", {"fmt": "#,##0", "hidden": True}),
+    ("p10", "decimal", "Forecast low case (10th percentile of 2,000 runs).", {"fmt": "#,##0", "hidden": True}),
+    ("p50", "decimal", "Forecast median.", {"fmt": "#,##0", "hidden": True}),
+    ("p90", "decimal", "Forecast high case (90th percentile).", {"fmt": "#,##0", "hidden": True}),
 ], blanks=("actual", "p10", "p50", "p90"))
 csv_table("Forecast 2026", "pbi_forecast_2026.csv", "2026 totals by scenario: orders, sales, profit, new buyers, PPAC and the chance of hitting the PPAC target.", [
     ("scenario", "string", "Acquisition scenario (relates to Scenario).", {"hidden": True}),
     ("metric", "string", "2026 total being forecast.", {}),
-    ("p10", "decimal", "Low case (10th percentile).", {"fmt": "#,##0.##"}),
-    ("p50", "decimal", "Median.", {"fmt": "#,##0.##"}),
-    ("p90", "decimal", "High case (90th percentile).", {"fmt": "#,##0.##"}),
+    ("p10", "decimal", "Low case (10th percentile).", {"fmt": "#,##0.##", "hidden": True}),
+    ("p50", "decimal", "Median.", {"fmt": "#,##0.##", "hidden": True}),
+    ("p90", "decimal", "High case (90th percentile).", {"fmt": "#,##0.##", "hidden": True}),
 ])
 csv_table("Levers", "pbi_levers.csv", "Four 2026 profit levers with low/mid/high uplift, confidence and cost.", [
     ("lever", "string", "Profit lever.", {}),
-    ("uplift_low", "decimal", "Low estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0"}),
-    ("uplift_high", "decimal", "High estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0"}),
+    ("uplift_low", "decimal", "Low estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0", "hidden": True}),
+    ("uplift_high", "decimal", "High estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0", "hidden": True}),
     ("confidence", "string", "Confidence in the sizing.", {}),
     ("cost", "string", "Cost to run the lever.", {}),
     ("basis", "string", "How the lever was sized.", {}),
-    ("uplift_mid", "decimal", "Mid estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0"}),
+    ("uplift_mid", "decimal", "Mid estimate of extra 2026 gross profit, in rupees.", {"fmt": f"{RUPEE}#,##0", "hidden": True}),
 ])
 w(DEFN / "tables" / "Scenario.tmdl",
   f"/// Shared scenario list so one slicer filters both forecast tables.\ntable Scenario\n{T}{lt()}\n\n"
-  + column("Scenario", "string", "Acquisition scenario: A no new sign-ups, B sign-ups resume, C activation push.", key=True, inferred=True)
+  + column("Scenario", "string", "Acquisition scenario: A no new sign-ups, B sign-ups resume, C activation push.", key=True, inferred=True,
+           ignore=(["HIDE_FOREIGN_KEYS"], "slicer column of the shared scenario dimension, not a foreign key"))
   + f"{T}partition Scenario = calculated\n{T * 2}mode: import\n{T * 2}source = DISTINCT ( SELECTCOLUMNS ( 'Forecast 2026', \"Scenario\", 'Forecast 2026'[Scenario] ) )\n")
 w(DEFN / "tables" / "Refresh Info.tmdl",
   f"/// When the model was last refreshed (calculated at refresh time), for the report footer.\ntable 'Refresh Info'\n{T}isHidden\n{T}{lt()}\n\n"
@@ -603,17 +619,17 @@ TITLES = [
      "Page 1 headline: repeat rate and recurring customers' share of gross profit."),
     ("Title New Buyers",
      "VAR seq = CONCATENATEX ( FILTER ( VALUES ( 'Date'[Year] ), NOT ISBLANK ( [New Buyers] ) ), [New Buyers], \"→\", 'Date'[Year], ASC ) "
-     "RETURN \"Sign-ups stopped \" & FORMAT ( [Last Sign-up Date], \"d mmm yyyy\" ) & \"; new buyers \" & seq",
+     "RETURN \"Sign-ups stopped \" & FORMAT ( [Last Sign-up Date], \"d mmm yyyy\" ) & \"; by year \" & seq",
      "New-buyer chart title: last registration date and first-time buyers per year."),
     ("Title Order Frequency",
-     f'{pct0("[One-Time Customer %]")} & " of buyers ordered once; " & {pct0("[Buyers With 3+ Orders %]")} & " ordered 3+ times"',
+     f'{pct0("[One-Time Customer %]")} & " ordered once; " & {pct0("[Buyers With 3+ Orders %]")} & " ordered 3+ times"',
      "Order-frequency chart title."),
     ("Title Value per Customer",
-     f'"Recurring buyers earn " & FORMAT ( [Recurring Value Multiplier], "0.0" ) & "x (" & {lakh2("[Profit per Recurring Customer]")} & " vs " & {lakh2("[Profit per One-Time Customer]")} & " each)"',
+     f'"Recurring buyers earn " & FORMAT ( [Recurring Value Multiplier], "0.0" ) & "x (" & {lakh2("[Profit per Recurring Customer]")} & " vs " & {lakh2("[Profit per One-Time Customer]")} & ")"',
      "Profit-per-customer chart title."),
     ("Title Profit by Type",
      "VAR ys = FILTER ( VALUES ( 'Date'[Year] ), NOT ISBLANK ( [Gross Profit] ) ) VAR y0 = MINX ( ys, 'Date'[Year] ) VAR y1 = MAXX ( ys, 'Date'[Year] ) "
-     "RETURN \"Repeat customers: \" & FORMAT ( CALCULATE ( [Recurring Profit Share %], 'Date'[Year] = y0 ), \"0%\" ) & \" of profit in \" & y0 "
+     "RETURN \"Repeat profit share: \" & FORMAT ( CALCULATE ( [Recurring Profit Share %], 'Date'[Year] = y0 ), \"0%\" ) & \" in \" & y0 "
      "& \", \" & FORMAT ( CALCULATE ( [Recurring Profit Share %], 'Date'[Year] = y1 ), \"0%\" ) & \" in \" & y1",
      "Profit-by-type chart title: recurring share of gross profit in the first and last year."),
     ("Title Segment",
@@ -689,8 +705,9 @@ ms = f"/// Central home for report measures, in display folders 1-7.\ntable _Mea
 for n, e, f_, folder, desc in M:
     ms += f"{T}/// {desc}\n{T}measure {q(n) if not n.startswith(chr(39)) else n} = {e}\n"
     if f_: ms += f"{T * 2}formatString: {f_}\n"
-    ms += f"{T * 2}displayFolder: {folder}\n{T * 2}{lt()}\n\n"
-ms += column("Hidden", None, "", hidden=True, inferred=True)
+    ms += f"{T * 2}displayFolder: {folder}\n{T * 2}{lt('measure/' + n)}\n\n"
+ms += column("Hidden", None, "", hidden=True, inferred=True,
+             ignore=(["UNNECESSARY_COLUMNS"], "placeholder column every measure table needs; table level keeps bpa_check's ID"))
 ms += f"{T}partition _Measures = calculated\n{T * 2}mode: import\n{T * 2}source = ROW ( \"Hidden\", BLANK () )\n\n"
 ms += f'{T}annotation BestPracticeAnalyzer_IgnoreRules = {{"RuleIDs":["ENSURE_TABLES_HAVE_RELATIONSHIPS","REMOVE_UNNECESSARY_COLUMNS"]}}\n'
 w(DEFN / "tables" / "_Measures.tmdl", ms)

@@ -1,11 +1,11 @@
 /// Customer dimension: 300 customers after removing duplicate and stub rows.
 table Customers
-	lineageTag: d6471d88-86ac-4b80-9703-655dedaf8921
+	lineageTag: 6c5171a7-227a-5715-b35c-896c6cbb9966
 
 	/// Customer city.
 	column City
 		dataType: string
-		lineageTag: 4bed9f97-496e-4b6f-873d-3c4009eba2a9
+		lineageTag: f4522e90-1c70-57c0-aa15-e26ec504fca9
 		dataCategory: City
 		summarizeBy: none
 		sourceColumn: City
@@ -15,7 +15,7 @@ table Customers
 	/// Customer state.
 	column State
 		dataType: string
-		lineageTag: f7e06ac2-e471-452d-925c-58cfc8b3c08e
+		lineageTag: cfe80f45-07b8-53d8-8c67-98474e1dc71d
 		dataCategory: StateOrProvince
 		summarizeBy: none
 		sourceColumn: State
@@ -25,7 +25,7 @@ table Customers
 	/// Customer country (all India).
 	column Country
 		dataType: string
-		lineageTag: 425c4d0d-5947-4e29-80a6-6d5a12394279
+		lineageTag: c64deb21-660f-59a3-aafd-2a2273284648
 		dataCategory: Country
 		summarizeBy: none
 		sourceColumn: Country
@@ -35,7 +35,7 @@ table Customers
 	/// Retail or Wholesale.
 	column Segment
 		dataType: string
-		lineageTag: 513a574b-720b-4440-8c68-1af69adfee89
+		lineageTag: 7505997c-d801-5e3d-9659-cb638954fe93
 		summarizeBy: none
 		sourceColumn: Segment
 
@@ -44,7 +44,7 @@ table Customers
 	/// Gender as recorded.
 	column Gender
 		dataType: string
-		lineageTag: a07efa77-0d02-4748-a5e1-dad2fa6defb2
+		lineageTag: 8fb5664e-8cdd-5aa3-b1e5-2285e54a7a3f
 		summarizeBy: none
 		sourceColumn: Gender
 
@@ -55,7 +55,7 @@ table Customers
 		dataType: int64
 		formatString: 0
 		displayFolder: Customer Behaviour
-		lineageTag: 1d979801-cea7-4651-9a0e-8bd86f96e0c8
+		lineageTag: 9318421b-577d-561f-b73c-2c7dd190928f
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -64,7 +64,7 @@ table Customers
 	column 'Customer Type' = SWITCH ( TRUE (), Customers[Lifetime Orders] = 0, "No Purchase", Customers[Lifetime Orders] = 1, "One-Time", "Recurring" )
 		dataType: string
 		displayFolder: Customer Behaviour
-		lineageTag: c56cd694-dbdd-429c-8939-e3800bf30769
+		lineageTag: 38b11580-0812-5195-9992-f495d24abe94
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -73,7 +73,7 @@ table Customers
 	column 'Order Frequency' = SWITCH ( TRUE (), Customers[Lifetime Orders] = 0, "0 orders", Customers[Lifetime Orders] = 1, "1 order", Customers[Lifetime Orders] = 2, "2 orders", Customers[Lifetime Orders] = 3, "3 orders", "4+ orders" )
 		dataType: string
 		displayFolder: Customer Behaviour
-		lineageTag: 4a1ad97a-47c3-4784-8566-66f0f848c68b
+		lineageTag: 83d60975-8dd5-580c-a2dc-7e9df87cd67f
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -83,7 +83,7 @@ table Customers
 		dataType: decimal
 		formatString: ₹#,##0
 		displayFolder: Customer Behaviour
-		lineageTag: 42ee3b3d-be52-44f4-a20d-34b957de4a03
+		lineageTag: f52679d8-56b1-51f3-9f8f-7e956c042cac
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -93,7 +93,7 @@ table Customers
 		dataType: dateTime
 		formatString: dd-mmm-yyyy
 		displayFolder: Customer Behaviour
-		lineageTag: 53706b63-81af-4b9d-93a3-366496ae7f26
+		lineageTag: acdaf204-6635-5196-93d2-13b88e7fbf5f
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -102,7 +102,7 @@ table Customers
 	column 'Age Group' = VAR a = DATEDIFF ( Customers[Birth Date], DATE ( 2025, 10, 31 ), YEAR ) RETURN SWITCH ( TRUE (), ISBLANK ( Customers[Birth Date] ), "Unknown", a < 25, "18-24", a < 35, "25-34", a < 45, "35-44", a < 55, "45-54", "55+" )
 		dataType: string
 		displayFolder: Customer Behaviour
-		lineageTag: f764918c-2cc1-46c5-b4da-3a1c509e95eb
+		lineageTag: ff960fb5-6bb7-54a0-8163-7acaee68c609
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User
@@ -111,38 +111,44 @@ table Customers
 	column 'Customer ID'
 		dataType: string
 		isKey
-		lineageTag: 294ff35d-5519-4011-a264-67cebd7bd65b
+		lineageTag: b6243ed5-ed6c-5e77-9889-1b37b720276f
 		summarizeBy: none
 		sourceColumn: Customer ID
 
 		annotation SummarizationSetBy = User
 
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs": ["HIDE_FOREIGN_KEYS"]}
+
 	/// Date the customer registered. The last sign-up is 25 Sep 2024.
 	column 'Join Date'
 		dataType: dateTime
 		formatString: dd-mmm-yyyy
-		lineageTag: 91ea5757-f385-4a0d-8de9-f63f8591c3d7
+		lineageTag: 02845c8e-9410-5da1-9b40-38abdf820879
 		summarizeBy: none
 		sourceColumn: Join Date
 
 		annotation SummarizationSetBy = User
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Date of birth (feeds Age Group).
 	column 'Birth Date'
 		dataType: dateTime
 		formatString: dd-mmm-yyyy
-		lineageTag: 703daf4d-fca4-4d40-b852-1c060b205319
+		lineageTag: 4549ac72-8429-5335-a033-8ad51e8db4d1
 		summarizeBy: none
 		sourceColumn: Birth Date
 
 		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Date of the customer's first order (any status).
 	column 'First Order Date' = CALCULATE ( MIN ( Order_Items[Order Date] ) )
 		dataType: dateTime
 		formatString: dd-mmm-yyyy
 		displayFolder: Customer Behaviour
-		lineageTag: bf37191a-2345-4064-b283-b980e9e12942
+		lineageTag: 5bbd378b-30f3-5df0-84fa-97a74090e0cd
 		summarizeBy: none
 
 		annotation SummarizationSetBy = User

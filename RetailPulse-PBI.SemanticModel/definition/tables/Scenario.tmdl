@@ -1,17 +1,19 @@
 /// Shared scenario list so one slicer filters both forecast tables.
 table Scenario
-	lineageTag: dc608d1b-e3c2-4680-b6b9-b191b7a13a09
+	lineageTag: 04c3666e-f46a-59c1-8e83-a7813b4ec52d
 
 	/// Acquisition scenario: A no new sign-ups, B sign-ups resume, C activation push.
 	column Scenario
 		dataType: string
 		isKey
-		lineageTag: a3d3d050-5122-4e97-b463-6d534e731da6
+		lineageTag: 36592dcf-e70f-5f99-a583-11236b39be7c
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Scenario]
 
 		annotation SummarizationSetBy = User
+
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs": ["HIDE_FOREIGN_KEYS"]}
 
 	partition Scenario = calculated
 		mode: import

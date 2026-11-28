@@ -1,11 +1,11 @@
 /// Four 2026 profit levers with low/mid/high uplift, confidence and cost. From analysis/output/pbi_levers.csv: re-run the notebooks, then refresh.
 table Levers
-	lineageTag: f8e2e241-eb90-4c97-81f3-409340bd5bdb
+	lineageTag: d00ec963-2422-52ef-b871-e92aaea05728
 
 	/// Profit lever.
 	column Lever
 		dataType: string
-		lineageTag: 5143ceb9-6694-44a3-a9a1-ea3c7e15f802
+		lineageTag: f469d2e6-2968-5a6e-9fb3-db516c6beabc
 		summarizeBy: none
 		sourceColumn: Lever
 
@@ -14,7 +14,7 @@ table Levers
 	/// Confidence in the sizing.
 	column Confidence
 		dataType: string
-		lineageTag: e97c0928-972e-4d30-abff-c4e84b811caf
+		lineageTag: 5615cb60-72ed-5623-a6b2-fd57de48c894
 		summarizeBy: none
 		sourceColumn: Confidence
 
@@ -23,7 +23,7 @@ table Levers
 	/// Cost to run the lever.
 	column Cost
 		dataType: string
-		lineageTag: 0ae45506-1e41-4391-a4be-b2c7e9cae16e
+		lineageTag: 32ccbf6b-7243-5151-888c-5fcc83ebee0e
 		summarizeBy: none
 		sourceColumn: Cost
 
@@ -32,7 +32,7 @@ table Levers
 	/// How the lever was sized.
 	column Basis
 		dataType: string
-		lineageTag: e3a4d906-fe22-4b14-bf3b-eb2b7fe4f750
+		lineageTag: 289669fb-6c73-5f15-9833-1874b467c13d
 		summarizeBy: none
 		sourceColumn: Basis
 
@@ -41,8 +41,10 @@ table Levers
 	/// Low estimate of extra 2026 gross profit, in rupees.
 	column 'Uplift Low'
 		dataType: decimal
+		isHidden
 		formatString: ₹#,##0
-		lineageTag: 9e1435d4-2e00-4c5b-a44d-833384b542cc
+		isAvailableInMdx: false
+		lineageTag: 6da1ef51-0d1f-58f5-a6b0-70c9b4e6a408
 		summarizeBy: none
 		sourceColumn: Uplift Low
 
@@ -51,8 +53,10 @@ table Levers
 	/// High estimate of extra 2026 gross profit, in rupees.
 	column 'Uplift High'
 		dataType: decimal
+		isHidden
 		formatString: ₹#,##0
-		lineageTag: 00fa0f5f-c144-49c7-a2bb-9f51f20e5a81
+		isAvailableInMdx: false
+		lineageTag: b1988147-3e4b-5cc9-a145-6988ac290219
 		summarizeBy: none
 		sourceColumn: Uplift High
 
@@ -61,8 +65,10 @@ table Levers
 	/// Mid estimate of extra 2026 gross profit, in rupees.
 	column 'Uplift Mid'
 		dataType: decimal
+		isHidden
 		formatString: ₹#,##0
-		lineageTag: 44feb234-5412-4be8-8a23-22c64fa3713f
+		isAvailableInMdx: false
+		lineageTag: 91fe6daa-2e0c-5988-96d1-778c7012b588
 		summarizeBy: none
 		sourceColumn: Uplift Mid
 

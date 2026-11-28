@@ -3,9 +3,9 @@
   "name": "ftr_text",
   "position": {
     "x": 16,
-    "y": 688,
+    "y": 682,
     "z": 18000,
-    "height": 30,
+    "height": 32,
     "width": 1248,
     "tabOrder": 18000
   },
@@ -112,7 +112,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#62748E'"
+                      "Value": "'#5B6C86'"
                     }
                   }
                 }

@@ -11,7 +11,7 @@
     "#FCBB00"
   ],
   "foreground": "#020618",
-  "foregroundNeutralSecondary": "#62748E",
+  "foregroundNeutralSecondary": "#5B6C86",
   "background": "#FFFFFF",
   "backgroundLight": "#F1F5F9",
   "tableAccent": "#682EFF",
@@ -27,7 +27,7 @@
     "label": {
       "fontFace": "'Instrument Sans', 'Segoe UI', sans-serif",
       "fontSize": 10,
-      "color": "#62748E"
+      "color": "#5B6C86"
     },
     "callout": {
       "fontFace": "'Instrument Sans', 'Segoe UI Semibold', sans-serif",

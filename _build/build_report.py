@@ -316,7 +316,7 @@ lw = round((W - 2 * M - G) * 0.55)
 p.add("bar_levers", "clusteredBarChart", M, row3_y, lw, row3_h,
       roles={"Category": [col("Levers", "Lever")], "Y": [(mea("Lever Uplift ₹ L"), "2026 profit uplift (mid)")],
              "Tooltips": [(mea("Lever Uplift Low ₹ L"), "Low"), (mea("Lever Uplift High ₹ L"), "High")]},
-      title=mea("Title Levers"), subtitle="Mid estimate of extra 2026 gross profit, ₹ L  |  Confidence and cost in the plan  |  Hover for low and high",
+      title=mea("Title Levers"), subtitle="Extra 2026 gross profit, mid estimate, ₹ L  |  Confidence and cost in the plan  |  Hover for the range",
       objects={**NO_AXIS_TITLES, **LABELS, **NO_VALUE_AXIS, "dataPoint": [{"properties": {"fill": C(TEAL)}}]},
       sort=[(mea("Lever Uplift ₹ L"), "Descending")],
       alt="Bar chart of four 2026 profit levers with their mid uplift in lakh rupees, confidence and cost.")
@@ -407,3 +407,23 @@ for pg in pages:
         if v["name"] == "slc_segment":
             v["visual"]["syncGroup"] = {"groupName": "Segment", "fieldChanges": True, "filterChanges": True}
 k.finish(pages)
+
+# --- hints for toolkit/check_report.py (preflight) ---
+import json
+# category rows each list visual must show without scrolling (5 categories, 2 segments, 3 years, 4 levers)
+HINTS = {"category_profit/mx_category": 6, "category_profit/bar_gp_by_cat": 5, "category_profit/bar_margin_by_cat": 5,
+         "category_detail/bar_sub_gp": 5,   # 5 subcategories in every category (source check, Nov 2026)
+         "customer_retention/bar_value_per_cust": 2, "kpi_ppac/bar_ppac_segment": 2, "kpi_ppac/mx_drivers": 3, "forecast/bar_levers": 4}
+# longest text each dynamic change line / title can produce, worked out from its format (counts are 3 digits at most,
+# amounts below ₹10 L or ₹10 Cr, shares up to 100%); confirmed with a DAX max-LEN query over every slicer combination
+DELTA = {"Δ Buyers": 24, "Δ Repeat Rate": 19, "Δ Recurring Profit Share": 22, "Δ Value Multiplier": 20, "Δ Avg Orders": 21,
+         "Δ Never Ordered": 18, "Δ Top Category": 24, "Δ Lowest Category": 24, "Δ PPAC Target": 22,
+         "Δ F26 Gross Profit": 23, "Δ F26 Orders": 21, "Δ F26 New Buyers": 21, "Δ F26 PPAC": 24,
+         "Δ Loss Lines": 23, "Δ Category Margin": 24, "Δ Category Share": 17,
+         **{f"Δ {m}": 22 for m in ("Gross Profit", "Net Sales", "Gross Margin", "Discount Rate", "PPAC", "Orders per Customer",
+                                   "AOV", "Active Customers")}}
+TITLE = {"Title New Buyers": 48, "Title Order Frequency": 40, "Title Value per Customer": 49, "Title Profit by Type": 49,
+         "Title Segment": 48, "Title PPAC Segment": 54}
+out = Path(__file__).parent
+(out / "row_hints.json").write_text(json.dumps(HINTS, indent=1), encoding="utf-8")
+(out / "check_config.json").write_text(json.dumps({"delta_chars": DELTA, "title_chars": TITLE}, indent=1, ensure_ascii=False), encoding="utf-8")

@@ -1,0 +1,10 @@
+{
+ "category_profit/mx_category": 6,
+ "category_profit/bar_gp_by_cat": 5,
+ "category_profit/bar_margin_by_cat": 5,
+ "category_detail/bar_sub_gp": 5,
+ "customer_retention/bar_value_per_cust": 2,
+ "kpi_ppac/bar_ppac_segment": 2,
+ "kpi_ppac/mx_drivers": 3,
+ "forecast/bar_levers": 4
+}

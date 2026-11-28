@@ -1,12 +1,12 @@
 expression ProjectFolder = "D:\Wolf\PBI\RetailPulse-PBI" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
-	lineageTag: 39c4349c-8a62-4884-862d-d235a4a3659c
+	lineageTag: cf860bf8-eefb-5c1d-a8c7-693df3c25cc7
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
 expression SourceWorkbook = "C:\Users\hp\Downloads\Online Sales Data.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
-	lineageTag: 60254cea-df40-49ed-9d5e-1556253dc954
+	lineageTag: 723b6a1f-fa2f-56bd-a21d-7b0dd28d6b18
 
 	annotation PBI_NavigationStepName = Navigation
 
@@ -21,7 +21,7 @@ expression ProductsRef =
 		    Typed = Table.TransformColumnTypes(Promoted, {{"product_id", type text}, {"sku", type text}, {"product_name", type text}, {"category", type text}, {"subcategory", type text}, {"unit_price", Currency.Type}, {"cost_price", Currency.Type}, {"supplier", type text}, {"stock_quantity", Int64.Type}}, "en-US")
 		in
 		    Typed
-	lineageTag: 925b513b-9338-4693-a284-fae3fc506579
+	lineageTag: d23cc149-7843-52ad-bc37-6aab226afcf0
 
 	annotation PBI_ResultType = Table
 

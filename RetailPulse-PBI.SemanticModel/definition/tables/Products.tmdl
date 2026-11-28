@@ -1,11 +1,11 @@
 /// Product dimension. SKU prefixes don't match categories, so SKU is not loaded.
 table Products
-	lineageTag: 41935c72-1d39-4072-ae58-593c119ab02a
+	lineageTag: 8bf30e24-93f3-5011-8ab4-5b2b975f6fac
 
 	/// Product category (5).
 	column Category
 		dataType: string
-		lineageTag: 04263271-fb5b-491f-beab-3188193764f8
+		lineageTag: 2a573d12-0c97-53d9-81d6-ac8f2187b713
 		summarizeBy: none
 		sourceColumn: Category
 
@@ -14,7 +14,7 @@ table Products
 	/// Product subcategory.
 	column Subcategory
 		dataType: string
-		lineageTag: f8668a59-db69-470b-b666-bb42cfa87dcc
+		lineageTag: 104aa424-3b81-53a9-9fe1-8a5cefc19680
 		summarizeBy: none
 		sourceColumn: Subcategory
 
@@ -23,7 +23,7 @@ table Products
 	/// Supplier name.
 	column Supplier
 		dataType: string
-		lineageTag: e92603c5-ec27-4bde-9d89-8e60d96218e3
+		lineageTag: 6fc31364-e62c-5f18-a9fc-ceaee5c827d0
 		summarizeBy: none
 		sourceColumn: Supplier
 
@@ -33,16 +33,18 @@ table Products
 	column 'Product ID'
 		dataType: string
 		isKey
-		lineageTag: 68ca9f3b-d733-4725-aa1e-183dd5c054d3
+		lineageTag: 67539192-7ae7-5234-904a-b04946ea4b2c
 		summarizeBy: none
 		sourceColumn: Product ID
 
 		annotation SummarizationSetBy = User
 
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs": ["HIDE_FOREIGN_KEYS"]}
+
 	/// Product name.
 	column 'Product Name'
 		dataType: string
-		lineageTag: fab27326-3ad3-4c71-9391-07739a09ec94
+		lineageTag: 44e52c54-9ba4-58cc-9c45-c9915c450b01
 		summarizeBy: none
 		sourceColumn: Product Name
 

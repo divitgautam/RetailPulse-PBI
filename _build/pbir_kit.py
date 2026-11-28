@@ -18,7 +18,7 @@ PAGE_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/d
 # InXiteOut brand (inxiteout.ai): deep navy, violet primary, lilac secondary; orange for warnings
 NAVY, TEAL, AMBER, CORAL, SLATE, GREEN = "#030734", "#682EFF", "#CD83FF", "#F05100", "#62748E", "#009588"
 FONT, FONT_BOLD = "'Instrument Sans', 'Segoe UI', sans-serif", "'Instrument Sans', 'Segoe UI Semibold', sans-serif"
-INK, MUTED, BG, LINE, WHITE = "#020618", "#62748E", "#F1F5F9", "#E2E8F0", "#FFFFFF"
+INK, MUTED, BG, LINE, WHITE = "#020618", "#5B6C86", "#F1F5F9", "#E2E8F0", "#FFFFFF"   # MUTED: 4.87:1 on BG (#62748E was 4.35, fails AA)
 W, H, M, G = 1280, 720, 16, 12  # page size, margin, gutter
 SUBTITLE, ROW_ALT, EXTRA_COLORS = "#C8C3F5", "#F6F3FF", ["#AC24FF", "#FCBB00"]
 THEME_NAME, THEME_FILE = "InXiteOut", "InxiteOut.json"
@@ -168,12 +168,13 @@ class Page:
                        "border": [{"properties": {"show": L(False)}}],
                        "padding": [{"properties": {"top": L(8), "left": L(16)}}]})
         if title_measure:   # dynamic headline drawn over the band, in the same place and style as the fixed title
-            self.add("hdr_title", "cardVisual", HEADER_TEXT_X - 5, 4, title_w or (W - HEADER_TEXT_X - 2 * M), 38,
+            # x >= 0 (a card at x = -5 is "outside page"); left padding 1 keeps the text where the band's title would be
+            self.add("hdr_title", "cardVisual", HEADER_TEXT_X, 4, (title_w or (W - HEADER_TEXT_X - 2 * M)) - 5, 38,
                      roles={"Data": [(title_measure, "Headline")]}, alt=f"Page headline: {title}",
                      objects={**PLAIN_CARD, "label": [{"properties": {"show": L(False)}, "selector": {"id": "default"}}],
                               "value": [{"properties": {"fontSize": L(16), "fontColor": C(WHITE), "fontFamily": L(FONT_BOLD), "bold": L(True)},
                                          "selector": {"id": "default"}}]},
-                     container={**NO_CHROME, "padding": [{"properties": {"top": L(0), "bottom": L(0), "left": L(6), "right": L(0)}}]})
+                     container={**NO_CHROME, "padding": [{"properties": {"top": L(0), "bottom": L(0), "left": L(1), "right": L(0)}}]})
 
     def slicer(self, name, field, label, x, w):
         self.add(name, "slicer", x, 8, w, 56, roles={"Values": [field]}, alt=f"{label} filter",
@@ -199,9 +200,12 @@ class Page:
                                              "selector": {"id": "default"}}],
                               "outline": [{"properties": {"show": L(False)}, "selector": {"id": "default"}}],
                               "label": [{"properties": {"fontSize": L(10)}, "selector": {"id": "default"}}],
-                              "value": [{"properties": {"fontSize": L(14 if name in small else 22)}, "selector": {"id": "default"}}]})
+                              "value": [{"properties": {"fontSize": L(14 if name in small else 22)}, "selector": {"id": "default"}}]},
+                     # bottom padding keeps label and value above the change line (they centre in the free area);
+                     # without it the 22 pt value sat on the change line (PDF, Nov 2026)
+                     container={"padding": [{"properties": {"top": L(4), "bottom": L(26 if len(it) > 3 else 4)}}]})
             if len(it) > 3:   # change line ("▲ 24.6% vs last year") overlaid at the bottom of the card
-                self.add(name + "_d", "cardVisual", x + 4, y + h - 28, round(cw) - 8, 24,
+                self.add(name + "_d", "cardVisual", x + 4, y + h - 26, round(cw) - 8, 22,
                          roles={"Data": [(it[3], label + " change")]}, filters=filters, alt=f"{label} change",
                          objects={**PLAIN_CARD,
                                   "label": [{"properties": {"show": L(False)}, "selector": {"id": "default"}}],
@@ -211,8 +215,8 @@ class Page:
 
     def footer(self, field, nav=True):
         """Source / refresh / caveat line, plus a page navigator on the right."""
-        fy = self.h - 32
-        self.add("ftr_text", "cardVisual", M, fy, 780 if nav else self.w - 2 * M, 30, roles={"Data": [(field, "Source")]},
+        fy = self.h - 38   # 32 px high, ending 6 px above the page edge: an 8 pt navigator label clips in a 30 px pill
+        self.add("ftr_text", "cardVisual", M, fy, 780 if nav else self.w - 2 * M, 32, roles={"Data": [(field, "Source")]},
                  alt="Report footer: data source, refresh date and caveat",
                  objects={**PLAIN_CARD,
                           "label": [{"properties": {"show": L(False)}, "selector": {"id": "default"}}],
@@ -220,7 +224,7 @@ class Page:
                  container={**NO_CHROME, "padding": [{"properties": {"top": L(0), "bottom": L(0), "left": L(0), "right": L(0)}}]})
         if nav:
             zero = {"expr": {"Literal": {"Value": "0L"}}}
-            self.add("ftr_nav", "pageNavigator", self.w - M - 460, fy, 460, 30, alt="Page navigation",
+            self.add("ftr_nav", "pageNavigator", self.w - M - 460, fy, 460, 32, alt="Page navigation",
                      objects={"text": [{"properties": {"fontSize": L(8), "topMargin": zero, "bottomMargin": zero,
                                                        **({"fontColor": C(WHITE)} if s == "selected" else {})}, "selector": {"id": s}}
                                        for s in ("default", "hover", "press", "selected")],

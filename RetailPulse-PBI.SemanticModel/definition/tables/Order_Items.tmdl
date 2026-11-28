@@ -1,12 +1,14 @@
 /// Order-line fact: 1,500 lines. Amounts exclude tax and shipping; the order-level totals in the source (items_total, total_amount) repeat on every line and are not loaded.
 table Order_Items
-	lineageTag: 8994252e-dace-4a95-88d2-7eefaa5e0f54
+	lineageTag: 9f5f9a7a-b16c-5ded-9c73-3401e86c0734
 
-	/// Units on the line.
+	/// Units on the line (aggregated in measures).
 	column Quantity
 		dataType: int64
+		isHidden
 		formatString: #,##0
-		lineageTag: 774168ae-5a21-46e2-b61e-4edc359e548a
+		isAvailableInMdx: false
+		lineageTag: 71a5167c-2dde-50e9-8791-821dc8e4afda
 		summarizeBy: none
 		sourceColumn: Quantity
 
@@ -15,7 +17,7 @@ table Order_Items
 	/// Order line identifier.
 	column 'Order Item ID'
 		dataType: string
-		lineageTag: eb267e95-a08c-475e-9c1f-8217a41f4c6d
+		lineageTag: d23b54c0-69ce-5b3d-9db2-8ad2f246ed37
 		summarizeBy: none
 		sourceColumn: Order Item ID
 
@@ -24,7 +26,7 @@ table Order_Items
 	/// Order identifier (an order has one or more lines).
 	column 'Order ID'
 		dataType: string
-		lineageTag: 6360f158-d9cd-407a-8ea8-9934be495575
+		lineageTag: a7fab48d-ddef-50e3-aebf-ff32b664b657
 		summarizeBy: none
 		sourceColumn: Order ID
 
@@ -36,18 +38,20 @@ table Order_Items
 		isHidden
 		formatString: dd-mmm-yyyy
 		isAvailableInMdx: false
-		lineageTag: 78b3ed4c-601b-4237-810e-ebb0de9575ad
+		lineageTag: 2a5bb5ba-1163-51c7-bf36-02f8cbb57a40
 		summarizeBy: none
 		sourceColumn: Order Date
 
 		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Customer key.
 	column 'Customer ID'
 		dataType: string
 		isHidden
 		isAvailableInMdx: false
-		lineageTag: d9ed35db-109a-4296-b5f3-ee90498bb1d0
+		lineageTag: 16ee08f7-6956-57a4-83a3-da3312eba488
 		summarizeBy: none
 		sourceColumn: Customer ID
 
@@ -56,7 +60,7 @@ table Order_Items
 	/// Delivered, Shipped, Processing, Cancelled or Returned.
 	column 'Order Status'
 		dataType: string
-		lineageTag: 4486e640-ec2f-4bd8-ac92-d34b43415d3f
+		lineageTag: fa28dce5-3312-5fdd-80e5-b2d1666727a3
 		summarizeBy: none
 		sourceColumn: Order Status
 
@@ -65,7 +69,7 @@ table Order_Items
 	/// Payment method.
 	column 'Payment Method'
 		dataType: string
-		lineageTag: 44ea6d60-1193-45b9-92d5-a16789b79530
+		lineageTag: 2496da34-7c58-529c-a4f3-8757260cd13d
 		summarizeBy: none
 		sourceColumn: Payment Method
 
@@ -75,7 +79,7 @@ table Order_Items
 	column 'Order Discount %'
 		dataType: int64
 		formatString: 0
-		lineageTag: f9f0a526-95d4-43ff-8c74-a291e2c42567
+		lineageTag: ebf6724e-5f93-5a8d-a946-b67d4d5a8e9a
 		summarizeBy: none
 		sourceColumn: Order Discount %
 
@@ -86,7 +90,7 @@ table Order_Items
 		dataType: string
 		isHidden
 		isAvailableInMdx: false
-		lineageTag: 6d10e38b-7e4d-4ee0-af0b-29e65afa0a2d
+		lineageTag: 6e15e570-0af6-551f-b8f6-3f877fbf8e1a
 		summarizeBy: none
 		sourceColumn: Product ID
 
@@ -96,17 +100,18 @@ table Order_Items
 	column 'Unit Price'
 		dataType: decimal
 		formatString: ₹#,##0.00
-		lineageTag: 54c4c12a-892c-4bb3-a6c6-591ee010082d
+		lineageTag: 7b8baee8-b5f2-5126-b80d-141960c4926b
 		summarizeBy: none
 		sourceColumn: Unit Price
 
 		annotation SummarizationSetBy = User
 
-	/// Item-level discount in percent.
+	/// Item-level discount in percent (sort key of Item Discount Band, so it stays available in MDX).
 	column 'Item Discount %'
 		dataType: int64
+		isHidden
 		formatString: 0
-		lineageTag: a81762d9-7f18-412f-9652-74d5a9fa0fb0
+		lineageTag: aafc3e1f-ccaa-534c-98b7-09dedaca8d3a
 		summarizeBy: none
 		sourceColumn: Item Discount %
 
@@ -119,7 +124,7 @@ table Order_Items
 		formatString: ₹#,##0.00
 		isAvailableInMdx: false
 		displayFolder: Calculated
-		lineageTag: a78e17e7-6f9c-4844-8d50-229c1f0d00d7
+		lineageTag: 1fe20554-5294-5a78-9ef4-cf2f6f6cb53d
 		summarizeBy: none
 		sourceColumn: Gross Amount
 
@@ -132,7 +137,7 @@ table Order_Items
 		formatString: ₹#,##0.00
 		isAvailableInMdx: false
 		displayFolder: Calculated
-		lineageTag: e3979653-5029-46c7-8c81-7f264adfd6fb
+		lineageTag: c9622657-9c0f-5447-a78b-3d49c7159f65
 		summarizeBy: none
 		sourceColumn: Net Sales
 
@@ -145,7 +150,7 @@ table Order_Items
 		formatString: ₹#,##0.00
 		isAvailableInMdx: false
 		displayFolder: Calculated
-		lineageTag: f8bc4809-f9de-4cd4-aed0-15baea7a1d43
+		lineageTag: d4a2ab81-e3e3-5f50-adce-5332fd39d650
 		summarizeBy: none
 		sourceColumn: COGS
 
@@ -158,7 +163,7 @@ table Order_Items
 		formatString: ₹#,##0.00
 		isAvailableInMdx: false
 		displayFolder: Calculated
-		lineageTag: 0b637aef-8813-404b-adcc-3d9c387524f3
+		lineageTag: fa1b798d-91b7-54d3-a846-a8080e686051
 		summarizeBy: none
 		sourceColumn: Gross Profit
 
@@ -168,7 +173,7 @@ table Order_Items
 	column 'Is Revenue Order'
 		dataType: boolean
 		displayFolder: Calculated
-		lineageTag: bfe014e2-d534-4386-b59a-9c1e274bdcac
+		lineageTag: 894e09d7-4a93-5509-ab11-5338c97e1b39
 		summarizeBy: none
 		sourceColumn: Is Revenue Order
 
@@ -178,7 +183,7 @@ table Order_Items
 	column 'Order Status Group'
 		dataType: string
 		displayFolder: Calculated
-		lineageTag: a9caea80-9989-4d27-a3f7-12cd499206a9
+		lineageTag: d8ed7fab-5273-5a93-a540-edf5f61eb45a
 		summarizeBy: none
 		sourceColumn: Order Status Group
 
@@ -188,7 +193,7 @@ table Order_Items
 	column 'Item Discount Band'
 		dataType: string
 		displayFolder: Calculated
-		lineageTag: 596ea469-7eb7-46f1-bae2-3d8314a9fbf6
+		lineageTag: 12e99266-0523-517a-9fd4-9a9c8cb7fb1a
 		summarizeBy: none
 		sourceColumn: Item Discount Band
 		sortByColumn: 'Item Discount %'
@@ -199,7 +204,7 @@ table Order_Items
 	column 'Order Discount Band'
 		dataType: string
 		displayFolder: Calculated
-		lineageTag: b8a61a10-33fd-47b3-a68a-d9d4640aaf0a
+		lineageTag: 1c5981c2-d6d8-51bf-9124-7e2c55a5f3c7
 		summarizeBy: none
 		sourceColumn: Order Discount Band
 		sortByColumn: 'Order Discount %'

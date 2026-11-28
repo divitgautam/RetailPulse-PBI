@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "bar_levers",
   "position": {
     "x": 16,
@@ -233,7 +233,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mid estimate of extra 2026 gross profit, ₹ L  |  Confidence and cost in the plan  |  Hover for low and high'"
+                  "Value": "'Extra 2026 gross profit, mid estimate, ₹ L  |  Confidence and cost in the plan  |  Hover for the range'"
                 }
               }
             },
@@ -249,7 +249,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#62748E'"
+                      "Value": "'#5B6C86'"
                     }
                   }
                 }

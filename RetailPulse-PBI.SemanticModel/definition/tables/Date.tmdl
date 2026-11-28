@@ -1,6 +1,6 @@
 /// Calendar from 1 Jan 2023 to the last order date (31 Oct 2025), so 2025 compares like-for-like with Jan-Oct 2024. Marked date table.
 table Date
-	lineageTag: 950cd889-a9ae-456d-9880-7f63336cd009
+	lineageTag: d2d3313a-7cd5-501d-a209-2f4cf36393df
 	dataCategory: Time
 
 	/// Calendar date (key).
@@ -8,7 +8,7 @@ table Date
 		dataType: dateTime
 		isKey
 		formatString: dd-mmm-yyyy
-		lineageTag: c89ee988-0c6c-47be-9f39-6ee8f831faeb
+		lineageTag: 6fd328eb-0619-5203-acee-d57df27d872a
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Date]
@@ -19,17 +19,19 @@ table Date
 	column Year
 		dataType: int64
 		formatString: 0
-		lineageTag: ae502984-6072-4574-8634-e85326d360c2
+		lineageTag: 6d2ef08c-5fa7-580d-86f8-d0f1051aa798
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Year]
 
 		annotation SummarizationSetBy = User
 
+		annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs": ["HIDE_FACT_TABLE_COLUMNS"]}
+
 	/// Calendar quarter, Q1-Q4.
 	column Quarter
 		dataType: string
-		lineageTag: 16387385-1f7e-4366-8e89-fc40c685abe8
+		lineageTag: ab88d762-ad7a-5711-93d5-cd7fa566468e
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Quarter]
@@ -39,7 +41,7 @@ table Date
 	/// Year and quarter, e.g. 2025 Q3.
 	column 'Year Quarter'
 		dataType: string
-		lineageTag: 3b6c5455-5657-4d74-87e0-012b88b6f1cf
+		lineageTag: 9f0b3038-01c0-5651-a8bd-460e5cd6931e
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Year Quarter]
@@ -50,7 +52,7 @@ table Date
 	column 'Month No'
 		dataType: int64
 		formatString: 0
-		lineageTag: e3bbc9f1-8306-4b9c-9dd8-d70d98f3bda7
+		lineageTag: a7cadf25-6c5b-51b2-baab-d494baa5d108
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Month No]
@@ -60,7 +62,7 @@ table Date
 	/// Month name, e.g. Jan.
 	column Month
 		dataType: string
-		lineageTag: e3043093-aec9-4f19-ae6f-8abb6bb6b036
+		lineageTag: 2964db19-3da6-5b84-852b-2a539f7fa8b5
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Month]
@@ -72,7 +74,7 @@ table Date
 	column 'Month Start'
 		dataType: dateTime
 		formatString: mmm yyyy
-		lineageTag: 45ac4e60-f0a4-49c4-b6fe-666fe9e8dd0e
+		lineageTag: 25abab2e-295e-5455-93af-9a74c17af18a
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Month Start]
@@ -83,7 +85,7 @@ table Date
 	column 'Year Month Key'
 		dataType: int64
 		formatString: 0
-		lineageTag: 2496bbbf-cc7c-4a87-987c-3cd6a42cf738
+		lineageTag: 5627e990-ce98-5e66-8fc3-b74e1a7d72d5
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Year Month Key]
@@ -93,7 +95,7 @@ table Date
 	/// Month label, e.g. Jan 25.
 	column 'Year Month'
 		dataType: string
-		lineageTag: b418282b-cf80-47a8-9d06-55bcb1d5b8fb
+		lineageTag: 059bdfb4-9509-587c-9d8b-aa69e3b0c319
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Year Month]

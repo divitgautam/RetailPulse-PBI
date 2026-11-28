@@ -1,13 +1,13 @@
 /// 2026 totals by scenario: orders, sales, profit, new buyers, PPAC and the chance of hitting the PPAC target. From analysis/output/pbi_forecast_2026.csv: re-run the notebooks, then refresh.
 table 'Forecast 2026'
-	lineageTag: fb40f75f-e4bc-4027-8217-28628be9bf55
+	lineageTag: a644cd9c-5556-50da-966b-4a6e5cc99b16
 
 	/// Acquisition scenario (relates to Scenario).
 	column Scenario
 		dataType: string
 		isHidden
 		isAvailableInMdx: false
-		lineageTag: 42d19fa1-a6f1-485e-b18d-ccaec80db229
+		lineageTag: 9edef1ae-389d-59fc-a382-92c623437bc9
 		summarizeBy: none
 		sourceColumn: Scenario
 
@@ -16,7 +16,7 @@ table 'Forecast 2026'
 	/// 2026 total being forecast.
 	column Metric
 		dataType: string
-		lineageTag: 978aa426-1656-4e3e-905e-150da4b4ee5a
+		lineageTag: b5449fcd-253c-5619-84f8-7e97e58bd9bc
 		summarizeBy: none
 		sourceColumn: Metric
 
@@ -25,8 +25,10 @@ table 'Forecast 2026'
 	/// Low case (10th percentile).
 	column P10
 		dataType: decimal
+		isHidden
 		formatString: #,##0.##
-		lineageTag: 45b39de2-cb36-48dd-9dee-b6b023901c74
+		isAvailableInMdx: false
+		lineageTag: 21250092-d0ec-5ae4-86de-aed4d249bc97
 		summarizeBy: none
 		sourceColumn: P10
 
@@ -35,8 +37,10 @@ table 'Forecast 2026'
 	/// Median.
 	column P50
 		dataType: decimal
+		isHidden
 		formatString: #,##0.##
-		lineageTag: 076926ce-07bf-41f8-befd-f38c640c648a
+		isAvailableInMdx: false
+		lineageTag: 5ae88c41-337e-52e7-9adb-f7a84595b79b
 		summarizeBy: none
 		sourceColumn: P50
 
@@ -45,8 +49,10 @@ table 'Forecast 2026'
 	/// High case (90th percentile).
 	column P90
 		dataType: decimal
+		isHidden
 		formatString: #,##0.##
-		lineageTag: 1af44233-115d-42e2-90e2-1185f26d3bd5
+		isAvailableInMdx: false
+		lineageTag: cc091b21-a7ab-5137-898a-a8e30c3549c8
 		summarizeBy: none
 		sourceColumn: P90
 

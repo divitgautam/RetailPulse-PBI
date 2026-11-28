@@ -3,9 +3,9 @@
   "name": "ftr_nav",
   "position": {
     "x": 804,
-    "y": 688,
+    "y": 682,
     "z": 20000,
-    "height": 30,
+    "height": 32,
     "width": 460,
     "tabOrder": 20000
   },

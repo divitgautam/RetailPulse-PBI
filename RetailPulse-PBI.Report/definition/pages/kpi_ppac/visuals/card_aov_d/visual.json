@@ -3,9 +3,9 @@
   "name": "card_aov_d",
   "position": {
     "x": 650,
-    "y": 140,
+    "y": 142,
     "z": 10000,
-    "height": 24,
+    "height": 22,
     "width": 190,
     "tabOrder": 10000
   },
