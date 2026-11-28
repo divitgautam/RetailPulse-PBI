@@ -48,7 +48,7 @@ Five pages in the InXiteOut palette (navy `#030734`, violet `#682EFF`, lilac `#C
 | 4. Insights | Eight ranked findings and the data/model notes |
 | 5. Forecast | 2026 forecast by acquisition scenario with P10–P90 bands and a backtest, four sized levers, recommended plan |
 | Category detail | Drill-through page: right-click a category for its subcategories, discounts, quarterly trend and top products |
-| Category tooltip | Report-page tooltip on the category charts: profit, margin, share, top subcategory and a mini trend |
+| Clear slicers | Button on pages 1-3 that resets every slicer on the page (the category charts use Power BI's standard tooltip with right-click drill-through) |
 
 **Report design (v2, scored 9.75/10 on [a 10-point dashboard scorecard](docs/review/scorecard.md), up from 6.25):**
 - **Titles:** every page and chart title states its finding, and 18 title measures keep the numbers in step with the Segment, State, Year and Scenario slicers.

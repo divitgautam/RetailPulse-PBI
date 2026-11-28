@@ -1,6 +1,66 @@
 # Scorecard: RetailPulse-PBI
 
-Reviewer: Claude (scorer subagent), rubric `D:\Wolf\PBI\_knowledge\dashboard_scorecard.md` (v1). Date: 29 Nov 2026. Round 6 (previous: 9.75).
+## Round 8 (29 Nov 2026, 04:09 export): 10.0 raw, 10.0 after gates
+
+Reviewer: Claude (scorer subagent), same rubric. Change since Round 7: the Clear slicers button text now has zero top and bottom margins.
+
+**Evidence:** all five pages of the 04:09 PDF viewed; the footers of pages 1, 2 and 3 cropped at full resolution (2400 px wide) and stacked for comparison; preflight reported as passed on this build; everything else unchanged from Round 7.
+
+**Footer check.** On pages 1, 2 and 3 the "Clear slicers" label is complete (all letters and descenders visible), centred in its button, and the button has the same height and top edge as the five navigator buttons. The navigator labels are also complete. No clipped text, overlap or blank visual on any of the five pages.
+
+| # | Criterion | Round 7 | Round 8 | Change |
+|---|---|---|---|---|
+| 1 | Purpose and message | 1.0 | 1.0 | none |
+| 2 | Data trust and accuracy | 1.0 | 1.0 | none (31 of 31, footer intact) |
+| 3 | KPI design | 1.0 | 1.0 | none |
+| 4 | Chart choice and honesty | 1.0 | 1.0 | none |
+| 5 | Layout and hierarchy | 1.0 | 1.0 | the button now matches the navigator height and top (Round 7 nit resolved) |
+| 6 | Colour and accessibility | 1.0 | 1.0 | none |
+| 7 | Declutter, text, formatting | 0.75 | 1.0 | clipped label fixed |
+| 8 | Interaction, navigation, devices | 1.0 | 1.0 | none; first-hand evidence as in Round 7 |
+| 9 | Insight and action | 1.0 | 1.0 | none |
+| 10 | Model and engineering | 1.0 | 1.0 | preflight passed |
+| | Gates | max 7 | none | no truncated text, misleading encoding, unreconciled number or contrast failure |
+| | **Raw / after gates** | 9.75 / 7.0 | **10.0 / 10.0** | |
+
+**Remaining non-scored nits (same as Rounds 6 and 7, judged not material):** forecast y-axis has no unit on the axis (unit is in the subtitle); quarter labels on the page 1 sign-ups chart are rotated; text and table panels on pages 3 to 5 leave 20 to 25% empty space; `mobile.png` and `drillthrough.png` predate the last rebuild (button and tooltip changes only), and the phone view shows only the top of page 2; the custom tooltip page is deliberately removed because this Desktop build does not render it (standard tooltip and right-click drill-through are used and labelled).
+
+---
+
+## Round 7 (29 Nov 2026): 9.75 raw, capped at 7.0 by the text-clipping gate
+
+Reviewer: Claude (scorer subagent), rubric `D:\Wolf\PBI\_knowledge\dashboard_scorecard.md` (v1).
+
+**Evidence:** PDF of 29 Nov 04:00 (pages 1 and 2 viewed, page 1 footer cropped at full resolution; pages 3 to 5 not re-viewed, and the Clear slicers button on page 3 is assumed identical to pages 1 and 2); first-hand Desktop screenshots `docs/review/drillthrough.png` and `docs/review/mobile.png`; the user's first-hand confirmation that Clear slicers resets the slicers; preflight re-run (model lint, BPA, Tabular Editor BPA, layout check, cache: all PASSED); reconciliation 31 of 31 (from the brief, unchanged); the pages folder now has 6 pages (the tooltip page is gone).
+
+| # | Criterion | Score | Evidence | Remaining gap and fix |
+|---|---|---|---|---|
+| 1 | Purpose and message | 1.0 | Finding titles with numbers on every page, unchanged. | none |
+| 2 | Data trust and accuracy | 1.0 | 31 of 31 reconcile; footer (shortened) still has source, period, refresh date 29 Nov and caveats. | none |
+| 3 | KPI design | 1.0 | Change lines, targets and PPAC decomposition unchanged. | none |
+| 4 | Chart choice and honesty | 1.0 | Unchanged; bars from zero, no dual axes, bands on the forecast. | none |
+| 5 | Layout and hierarchy | 1.0 | Same template; no overlaps (layout check). Nit: the Clear slicers button is shorter than the navigator buttons and sits slightly lower. | give it the navigator's height and top |
+| 6 | Colour and accessibility | 1.0 | Unchanged palette and contrasts. White text on the button's purple is high contrast. | none |
+| 7 | Declutter, text, formatting | 0.75 | The label of the new Clear slicers button is cut off at the bottom in the exported PDF (pages 1 and 2; confirmed in a full-resolution crop): the lower half of the letters is missing. Everything else is as in Round 6. | make the button as tall as the navigator buttons (about 22 px at 1600 px width) or reduce its font and padding so the label fits; re-export |
+| 8 | Interaction, navigation, devices | 1.0 | Drill-through reached by right-click, with a working-looking back button and the filter "Category is Sports", shown in `drillthrough.png` (first-hand). Phone layout in `mobile.png` is first-hand: one card per row, nothing clipped. Clear slicers confirmed first-hand by the user. Slicers have defaults and are synced; the navigator is on every page. Custom tooltip page: removed deliberately because this Desktop build does not render it (tested first-hand). The rubric asks for "tooltip pages / drillthrough"; drill-through covers that, and the standard tooltip plus the "Hover for detail" subtitle is honest about what exists, so no deduction. Caveat: both screenshots predate the last rebuild (button colour and tooltip changes only), and the phone view shows only the top of page 2. | optional: re-take `mobile.png` and `drillthrough.png` after the final rebuild |
+| 9 | Insight and action | 1.0 | Unchanged. | none |
+| 10 | Model and engineering | 1.0 | Preflight PASSED on the final build. | none |
+| | **Raw total** | **9.75 / 10** | | |
+| | Gate | page text truncated: **max 7** | The Clear slicers label is visibly clipped in the export of pages 1 and 2. | |
+| | **After gates** | **7.0 / 10** | | |
+
+**Honest reading.** The gate is applied literally because the rubric says text that is truncated caps the score at 7, and this is the final export. The defect is one button label, not a content problem; once the button is resized and the PDF re-exported with no clipped text, the score returns to 9.75 raw. Criterion 7 would then be 1.0 and the total 10.0 if the nits (axis unit on the forecast chart, rotated quarter labels on page 1) are accepted as non-material, as in Round 6.
+
+**Fixes, in order**
+1. Resize the Clear slicers button (height and top to match the navigator buttons) so the label shows in full; re-export the PDF and check pages 1 to 3 (lifts the cap from 7 to about 9.75 to 10).
+2. Re-take `mobile.png` and `drillthrough.png` after that rebuild (evidence hygiene only).
+3. Optional: unit on the forecast axis; fill or shrink empty panel space on pages 3 to 5.
+
+---
+
+## Round 6 (29 Nov 2026, earlier): 9.75 / 10
+
+Reviewer: Claude (scorer subagent), rubric `D:\Wolf\PBI\_knowledge\dashboard_scorecard.md` (v1). Previous round: 9.75.
 
 **Evidence reviewed this round**
 - PDF export `docs/dashboard/RetailPulse-PBI.pdf`, all five pages viewed at 1600 px.

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "tbl_top_products",
   "position": {
     "x": 646,
@@ -11,6 +11,7 @@
   },
   "visual": {
     "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Values": {
@@ -43,7 +44,6 @@
               },
               "queryRef": "_Measures.Gross Profit ₹ L",
               "nativeQueryRef": "Gross Profit ₹ L",
-              "active": false,
               "displayName": "Gross profit ₹ L"
             },
             {
@@ -59,7 +59,6 @@
               },
               "queryRef": "_Measures.Gross Margin %",
               "nativeQueryRef": "Gross Margin %",
-              "active": false,
               "displayName": "Margin"
             },
             {
@@ -75,7 +74,6 @@
               },
               "queryRef": "_Measures.Units Sold",
               "nativeQueryRef": "Units Sold",
-              "active": false,
               "displayName": "Units"
             }
           ]
@@ -96,7 +94,8 @@
             },
             "direction": "Descending"
           }
-        ]
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {
@@ -224,8 +223,7 @@
           }
         }
       ]
-    },
-    "drillFilterOtherVisuals": true
+    }
   },
   "filterConfig": {
     "filters": [
@@ -242,6 +240,7 @@
           }
         },
         "type": "TopN",
+        "howCreated": "User",
         "filter": {
           "Version": 2,
           "From": [
@@ -328,8 +327,7 @@
               }
             }
           ]
-        },
-        "howCreated": "User"
+        }
       }
     ]
   }

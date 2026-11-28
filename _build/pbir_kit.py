@@ -213,10 +213,11 @@ class Page:
                                              "selector": {"id": "default"}}]},
                          container={**NO_CHROME, "padding": [{"properties": {"top": L(0), "bottom": L(0), "left": L(12), "right": L(4)}}]})
 
-    def footer(self, field, nav=True):
+    def footer(self, field, nav=True, clear=False):
         """Source / refresh / caveat line, plus a page navigator on the right."""
         fy = self.h - 38   # 32 px high, ending 6 px above the page edge: an 8 pt navigator label clips in a 30 px pill
-        self.add("ftr_text", "cardVisual", M, fy, 780 if nav else self.w - 2 * M, 32, roles={"Data": [(field, "Source")]},
+        tw = (672 if clear else 780) if nav else self.w - 2 * M
+        self.add("ftr_text", "cardVisual", M, fy, tw, 32, roles={"Data": [(field, "Source")]},
                  alt="Report footer: data source, refresh date and caveat",
                  objects={**PLAIN_CARD,
                           "label": [{"properties": {"show": L(False)}, "selector": {"id": "default"}}],
@@ -230,6 +231,23 @@ class Page:
                                        for s in ("default", "hover", "press", "selected")],
                               "pages": [{"properties": {"showHiddenPages": L(False)}}]},
                      container={**NO_CHROME})
+        if clear:   # Desktop's built-in "Clear all slicers" button (properties copied from a button Desktop saved, Nov 2026)
+            self.add("ftr_clear", "actionButton", M + tw + 6, fy, 104, 32, alt="Clear all slicers on this page",
+                     objects={"icon": [{"properties": {"shapeType": L("clearAllSlicers")}, "selector": {"id": "default"}},
+                                       {"properties": {"show": L(False)}}],
+                              "text": [{"properties": {"show": L(True)}},
+                                       {"properties": {"text": L("Clear slicers"), "horizontalAlignment": L("center"),
+                                                       "fontSize": L(8), "fontColor": C(WHITE),   # on the button's violet fill
+                                                       # zero text margins, as on the page navigator: with Desktop's default
+                                                       # margins the label sat low and was cut off (PDF, Nov 2026)
+                                                       "topMargin": {"expr": {"Literal": {"Value": "0L"}}},
+                                                       "bottomMargin": {"expr": {"Literal": {"Value": "0L"}}}},
+                                        "selector": {"id": "default"}}],
+                              "outline": [{"properties": {"show": L(True), "lineColor": C(LINE), "roundEdge": L(4)}, "selector": {"id": "default"}}]},
+                     container={"visualLink": [{"properties": {"show": L(True), "type": L("ClearAllSlicers"),
+                                                               "tooltipPlaceholderText": L("Clear all slicers on this page")}}],
+                                "background": [{"properties": {"show": L(False)}}], "border": [{"properties": {"show": L(False)}}],
+                                "title": [{"properties": {"show": L(False)}}]})
 
     def textbox(self, name, x, y, w, h, title, lines, accent=None, size="10pt", gap=False):
         accent = accent or TEAL   # read at call time so set_theme() applies
@@ -281,7 +299,8 @@ class Page:
         by = {v["name"]: v for v in self.visuals}
         for n in ("hdr_art", "hdr_band"):
             if n in by: pos[n] = (0, 0, mw, 110)
-        if "hdr_title" in by: pos["hdr_title"] = (6, 4, mw - 12, 50)
+        # hdr_title (a card: its value never wraps) is left out of the phone layout: a 16 pt headline of ~50 characters
+        # was cut off at 324 px (Desktop mobile view, Nov 2026). The band's subtitle wraps and stays.
         y = 116
         slicers = [v for v in self.visuals if v["visual"]["visualType"] == "slicer"]
         for i, v in enumerate(slicers):
@@ -290,15 +309,15 @@ class Page:
         if slicers: y += 56 + gap
         cards = [v for v in self.visuals if v["visual"]["visualType"] == "cardVisual" and not v["name"].endswith("_d")
                  and not v["name"].startswith(("ftr_", "hdr_")) and v["position"]["y"] < 200]
-        cw = (mw - gap) / 2
+        # one card per row: two per row clipped 22 pt values such as "₹10.82 Cr" (Desktop mobile view, Nov 2026)
         for i, v in enumerate(cards):
-            cx, cy = round((i % 2) * (cw + gap)), y + (i // 2) * (88 + gap)
-            pos[v["name"]] = (cx, cy, round(cw), 88)
+            cy = y + i * (88 + gap)
+            pos[v["name"]] = (0, cy, mw, 88)
             if v["name"] + "_d" in by:
-                pos[v["name"] + "_d"] = (cx + 4, cy + 60, round(cw) - 8, 24)
-        if cards: y += ((len(cards) + 1) // 2) * (88 + gap)
+                pos[v["name"] + "_d"] = (4, cy + 88 - 26, mw - 8, 22)
+        if cards: y += len(cards) * (88 + gap)
         rest = sorted((v for v in self.visuals if v["name"] not in pos and not v["name"].endswith("_d")
-                       and not v["name"].startswith("ftr_") and v["name"] not in ("btn_back",)),
+                       and not v["name"].startswith(("ftr_", "hdr_")) and v["name"] not in ("btn_back",)),
                       key=lambda v: (v["position"]["y"], v["position"]["x"]))
         for v in rest:
             h_ = 320 if v["visual"]["visualType"] == "textbox" and v["position"]["height"] > 300 else 260
@@ -371,5 +390,8 @@ def finish(pages):
                "items": [{"name": THEME_FILE, "path": THEME_FILE, "type": "CustomTheme"}]
                         + [{"name": img, "path": img, "type": "Image"} for img in IMAGES]})
     rep["resourcePackages"] = pk
+    # Modern visual tooltips stay on: turning them off did not make report-page tooltips appear (Desktop hover test,
+    # Nov 2026), and the modern default tooltip carries a clickable Drill through footer.
+    rep.setdefault("settings", {})["useEnhancedTooltips"] = True
     rj.write_text(json.dumps(rep, indent=2), encoding="utf-8")
     print("pages:", [pg.name for pg in pages], "visuals:", sum(len(pg.visuals) for pg in pages))

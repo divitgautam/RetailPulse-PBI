@@ -837,7 +837,7 @@ table _Measures
 		lineageTag: d2fd783c-bdb2-50c5-be25-2c5c36b01ebf
 
 	/// Footer: source, refresh date and the main caveats.
-	measure 'Footer Text' = "Source: Online Sales Data, Jan 2023 – Oct 2025  ·  Refreshed " & FORMAT ( MAX ( 'Refresh Info'[Refreshed] ), "d mmm yyyy" ) & "  ·  Profit excl. shipping and marketing  ·  Synthetic-looking data"
+	measure 'Footer Text' = "Online Sales Data, Jan 2023 – Oct 2025 · Refreshed " & FORMAT ( MAX ( 'Refresh Info'[Refreshed] ), "d mmm yyyy" ) & " · Profit excl. shipping & marketing · Data look synthetic"
 		displayFolder: 6 Display
 		lineageTag: 75e7edea-449a-527f-8bc1-9fdaca62ec4f
 

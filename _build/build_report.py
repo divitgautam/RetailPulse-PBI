@@ -3,8 +3,10 @@ Run: python _build/build_report.py   (with Desktop closed, or then "Apply extern
 
 v2 (Nov 2026, after the dashboard scorecard review): action titles from DAX title measures that follow the slicers,
 Indian units (₹ L / ₹ Cr) everywhere, change lines (▲▼ or context) on every KPI card, no dual-axis charts, a category
-drill-through and tooltip page, a footer with source/refresh/caveats, a page navigator, alt text and phone layouts."""
+drill-through page, a Clear slicers button on pages 1-3, a footer with source/refresh/caveats, a page navigator, alt text
+and phone layouts."""
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -47,6 +49,9 @@ Y2025 = [cat_filter("year_2025", "Date", "Year", ["2025L"])]
 JAN_OCT = cat_filter("jan_oct", "Date", "Month No", [f"{i}L" for i in range(1, 11)])
 FOOTER = mea("Footer Text")
 TIP, DT = "category_tip", "category_detail"
+# Report-page tooltip switched off (Nov 2026): in this Desktop build the page-2 bars kept the default tooltip even with a
+# tooltip page built in Desktop itself (checked by hovering). The default tooltip plus right-click drill-through stays.
+TOOLTIP_PAGE = False
 NOTOT = {"subTotals": [{"properties": {"rowSubtotals": L(False)}}], "total": [{"properties": {"show": L(False)}}]}
 D = lambda m: mea(f"Δ {m}")
 DC = lambda m: mea(f"Δ {m} Color")
@@ -146,7 +151,7 @@ p.textbox("txt_insights", x3, row3_y, cw3, row3_h, "What this tells us (all cust
     ("The funnel is empty: ", "no sign-ups since 25 Sep 2024, and 80 registered customers never ordered."),
     ("Action: ", "a second-order nudge for one-time buyers and a first-order offer for the 80."),
 ], size="9pt")
-p.footer(FOOTER)
+p.footer(FOOTER, clear=True)
 pages.append(p)
 
 # =====================================================================
@@ -174,13 +179,13 @@ p.add("bar_gp_by_cat", "clusteredBarChart", M, row2_y, half, p2_h2,
       roles={"Category": [CAT], "Y": [(mea("Gross Profit ₹ L"), "Gross profit")]},
       title=mea("Title GP by Category"), subtitle="Gross profit, ₹ L, highest to lowest  |  Hover for detail, right-click to drill through",
       objects={**NO_AXIS_TITLES, **LABELS, **NO_VALUE_AXIS, "dataPoint": [{"properties": {"fill": C(TEAL)}}]},
-      sort=[(mea("Gross Profit ₹ L"), "Descending")], tooltip_page=TIP,
+      sort=[(mea("Gross Profit ₹ L"), "Descending")], tooltip_page=TIP if TOOLTIP_PAGE else None,
       alt="Bar chart of gross profit by category in lakh rupees, sorted from highest to lowest.")
 p.add("bar_margin_by_cat", "clusteredBarChart", M + half + G, row2_y, W - 2 * M - half - G, p2_h2,
       roles={"Category": [CAT], "Y": [(mea("Gross Margin %"), "Gross margin")]},
       title=mea("Title Margin by Category"), subtitle="Gross margin %, highest to lowest (axis from zero)",
       objects={**NO_AXIS_TITLES, **LABELS, **NO_VALUE_AXIS, "dataPoint": [{"properties": {"fill": C(NAVY)}}]},
-      sort=[(mea("Gross Margin %"), "Descending")], tooltip_page=TIP,
+      sort=[(mea("Gross Margin %"), "Descending")], tooltip_page=TIP if TOOLTIP_PAGE else None,
       alt="Bar chart of gross margin by category, sorted from highest to lowest; all categories sit between 25% and 27%.")
 mxw = 640
 p.add("mx_category", "pivotTable", M, p2_r3, mxw, p2_h3,
@@ -198,7 +203,7 @@ p.add("col_discount_margin", "clusteredColumnChart", M + mxw + G, p2_r3, W - 2 *
       objects={**NO_AXIS_TITLES, **LABELS, **NO_VALUE_AXIS, "dataPoint": [{"properties": {"fill": C(CORAL)}}]},
       sort=[(col("Order_Items", "Item Discount Band"), "Ascending")],
       alt="Column chart of gross margin by item discount: margin falls as the discount deepens.")
-p.footer(FOOTER)
+p.footer(FOOTER, clear=True)
 pages.append(p)
 
 # =====================================================================
@@ -249,7 +254,7 @@ p.textbox("txt_kpi", M + lw3 + G, row3_y, W - 2 * M - lw3 - G, row3_h, "Why this
     ("Margin (pricing): ", "discount guardrails."),
     "Read PPAC with total profit: winning back one-time buyers adds profit but can lower PPAC.",
 ], size="9pt")
-p.footer(FOOTER)
+p.footer(FOOTER, clear=True)
 pages.append(p)
 
 # =====================================================================
@@ -382,30 +387,38 @@ pages.append(p)
 # =====================================================================
 # Category tooltip: report-page tooltip on the category charts
 # =====================================================================
-TW, TH = 400, 300
-p = Page(TIP, "Category tooltip", page_type="Tooltip", hidden=True, binding={"name": "category_tip_binding", "type": "Tooltip"}, size=(TW, TH))
-p.cards([("tip_cat", mea("Selected Category"), "Category"), ("tip_share", mea("Card Category Share"), "Share of profit")],
-        y=6, h=64, x0=8, width=TW - 16)
-p.cards([("tip_gp", mea("Card Gross Profit"), "Gross profit"), ("tip_margin", mea("Card Gross Margin"), "Margin"),
-         ("tip_top", mea("Top Subcategory"), "Top subcategory")], y=76, h=64, x0=8, width=TW - 16)
-p.add("tip_line", "lineChart", 8, 146, TW - 16, TH - 152,
-      roles={"Category": [YQ], "Y": [(mea("Gross Profit ₹ L"), "Gross profit")]},
-      title="Gross profit by quarter (₹ L)", container={"subTitle": [{"properties": {"show": L(False)}}],
-                                                         "padding": [{"properties": {"top": L(4), "bottom": L(4), "left": L(6), "right": L(6)}}]},
-      objects={**NO_AXIS_TITLES, "dataPoint": [{"properties": {"fill": C(TEAL)}}], "lineStyles": [{"properties": {"strokeWidth": L(2)}}],
-               "categoryAxis": [{"properties": {"show": L(False)}}]},
-      sort=[(YQ, "Ascending")])
-for v in p.visuals:   # compact text for the small canvas
-    if v["visual"]["visualType"] == "cardVisual":
-        v["visual"]["objects"]["value"] = [{"properties": {"fontSize": L(12)}, "selector": {"id": "default"}}]
-        v["visual"]["objects"]["label"] = [{"properties": {"fontSize": L(8)}, "selector": {"id": "default"}}]
-pages.append(p)
+if TOOLTIP_PAGE:
+    TW, TH = 400, 300
+    p = Page(TIP, "Category tooltip", page_type="Tooltip", hidden=True, binding={"name": "category_tip_binding", "type": "Tooltip"}, size=(TW, TH))
+    p.cards([("tip_cat", mea("Selected Category"), "Category"), ("tip_share", mea("Card Category Share"), "Share of profit")],
+            y=6, h=64, x0=8, width=TW - 16)
+    p.cards([("tip_gp", mea("Card Gross Profit"), "Gross profit"), ("tip_margin", mea("Card Gross Margin"), "Margin"),
+             ("tip_top", mea("Top Subcategory"), "Top subcategory")], y=76, h=64, x0=8, width=TW - 16)
+    p.add("tip_line", "lineChart", 8, 146, TW - 16, TH - 152,
+          roles={"Category": [YQ], "Y": [(mea("Gross Profit ₹ L"), "Gross profit")]},
+          title="Gross profit by quarter (₹ L)", container={"subTitle": [{"properties": {"show": L(False)}}],
+                                                             "padding": [{"properties": {"top": L(4), "bottom": L(4), "left": L(6), "right": L(6)}}]},
+          objects={**NO_AXIS_TITLES, "dataPoint": [{"properties": {"fill": C(TEAL)}}], "lineStyles": [{"properties": {"strokeWidth": L(2)}}],
+                   "categoryAxis": [{"properties": {"show": L(False)}}]},
+          sort=[(YQ, "Ascending")])
+    for v in p.visuals:   # compact text for the small canvas
+        if v["visual"]["visualType"] == "cardVisual":
+            v["visual"]["objects"]["value"] = [{"properties": {"fontSize": L(12)}, "selector": {"id": "default"}}]
+            v["visual"]["objects"]["label"] = [{"properties": {"fontSize": L(8)}, "selector": {"id": "default"}}]
+    pages.append(p)
+
 
 # keep the Segment slicer in sync across pages 1-3
 for pg in pages:
     for v in pg.visuals:
         if v["name"] == "slc_segment":
             v["visual"]["syncGroup"] = {"groupName": "Segment", "fieldChanges": True, "filterChanges": True}
+if not TOOLTIP_PAGE:   # remove the tooltip page a previous build wrote (finish() keeps pages it finds on disk)
+    import shutil
+    shutil.rmtree(k.PAGES / TIP, ignore_errors=True)
+    pj = k.PAGES / "pages.json"
+    meta = json.loads(pj.read_text(encoding="utf-8")); meta["pageOrder"] = [n for n in meta["pageOrder"] if n != TIP]
+    pj.write_text(json.dumps(meta, indent=2), encoding="utf-8")
 k.finish(pages)
 
 # --- hints for toolkit/check_report.py (preflight) ---

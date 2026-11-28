@@ -231,7 +231,7 @@ pages = [("01_customer_retention.png", "1 · Retention", "Cards with context lin
          ("04_key_insights.png", "4 · Insights", "Business findings and data/model notes from the notebooks, as text tiles."),
          ("05_forecast_levers.png", "5 · Forecast", "2026 forecast by acquisition scenario with P10–P90 bands and the backtest, four sized levers and a recommended plan with owners.")]
 body = "".join(f'<h3>{t}</h3><p>{d}</p><img class="full" src="{uri(DASH / f)}">' for f, t, d in pages[:2])
-sections.append(section(10, "Report pages", "Five pages plus a category drill-through and tooltip page; page 3 appears in the KPI chapter. Generated as PBIR JSON by <code>_build/build_report.py</code>; titles are DAX measures, so they follow the slicers.", body))
+sections.append(section(10, "Report pages", "Five pages plus a category drill-through page; page 3 appears in the KPI chapter. Generated as PBIR JSON by <code>_build/build_report.py</code>; titles are DAX measures, so they follow the slicers.", body))
 body = "".join(f'<h3>{t}</h3><p>{d}</p><img class="full" src="{uri(DASH / f)}">' for f, t, d in pages[2:])
 sections.append(section("10b", "Report pages (continued)", "Pages 4 and 5 were added after the Python work.", body +
                         callout("Workflow.", "Save in Desktop first, then regenerate the PBIR files, then click "
@@ -392,7 +392,7 @@ sections.append(section(19, "Lessons learned", "What carried over to the next pr
 fmap = pd.DataFrame([
     ("RetailPulse-PBI.pbip", "Open in Power BI Desktop"),
     ("RetailPulse-PBI.SemanticModel/", f"TMDL: tables, Power Query, {len(measures)} measures, relationships, parameters"),
-    ("RetailPulse-PBI.Report/", "PBIR JSON: 5 pages + drill-through + tooltip, InXiteOut theme"),
+    ("RetailPulse-PBI.Report/", "PBIR JSON: 5 pages + drill-through, InXiteOut theme"),
     ("analysis/00_load_clean … 04_customer_models.ipynb", "Load + reconcile, audit, EDA, forecast, customer models"),
     ("analysis/_make_*.py", "Notebook generators"), ("analysis/src/metrics.py", "Shared business rules (mirrors DAX)"),
     ("analysis/*_report.md", "Written reports for audit, EDA, forecast and customer models"),

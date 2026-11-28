@@ -603,8 +603,8 @@ add(D, "Δ F26 PPAC Color", f'IF ( [F26 PPAC] >= [F26 PPAC Target], "{GOOD}", "{
 ctx("F26 Hit Chance", '"of runs reach target"', "Card line for the target probability.")
 add(D, "Δ Neutral Color", f'"{NEUTRAL}"', None, "Grey for card lines that carry context, not a change.")
 add(D, "Δ Warn Color", f'"{WARN}"', None, "Amber for card lines that flag an opportunity or risk.")
-add(D, "Footer Text", f'"Source: Online Sales Data, {PERIOD}  ·  Refreshed " & FORMAT ( MAX ( \'Refresh Info\'[Refreshed] ), "d mmm yyyy" ) & '
-    '"  ·  Profit excl. shipping and marketing  ·  Synthetic-looking data"', None,
+add(D, "Footer Text", f'"Online Sales Data, {PERIOD} · Refreshed " & FORMAT ( MAX ( \'Refresh Info\'[Refreshed] ), "d mmm yyyy" ) & '
+    '" · Profit excl. shipping & marketing · Data look synthetic"', None,
     "Footer: source, refresh date and the main caveats.")
 
 # ---------------------------------------------------------------- 7 Titles: action titles that follow the slicers
