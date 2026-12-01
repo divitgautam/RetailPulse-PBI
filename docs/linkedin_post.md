@@ -103,7 +103,7 @@ Three things changed how I read my own report:
 
 📉 The 2024 profit drop had two causes. An exact driver split shows 24 fewer active customers (−₹22 L) and a thinner margin (−₹9.5 L). The 2025 recovery is six more customers; the rest sits inside the noise.
 
-💸 Discounts give margin away. Discounted lines sell no more units (1.36 vs 1.39 per line, p = 0.75), so the margin falls by arithmetic alone.
+💸 Discounts give margin away. Deeper discounts sell no more units (1.36 per line at 0% vs 1.39 at 15%, p = 0.75), so the margin falls by arithmetic alone.
 
 And two honest nulls:
 → The −1.3% change in profit per customer has an interval of −27% to +36%. It is noise, and so is the gap between Retail and Wholesale repeat rates.

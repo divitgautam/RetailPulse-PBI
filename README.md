@@ -80,7 +80,7 @@ Five pages in the InXiteOut palette (navy `#030734`, violet `#682EFF`, lilac `#C
 - Fill missing order dates from their own order.
 - Compute line amounts (gross amount, net sales, COGS, gross profit) and the discount bands at load.
 
-**Profit definition:** net sales = unit price × quantity × (1 − item discount) × (1 − order discount), excluding tax and shipping. COGS = cost price × quantity. Cancelled and returned orders are excluded.
+**Profit definition:** net sales = unit price × quantity × (1 − item discount) × (1 − order discount), excluding tax and shipping. COGS = cost price × quantity. Cancelled and returned orders are excluded from sales and profit. **Customer type** (one-time vs recurring) counts every placed order, including cancelled and returned ones; excluding them gives 103 one-time vs 113 recurring (52.3%), 74.1% of profit, about 2.6x.
 
 ## Python analysis
 
@@ -101,8 +101,8 @@ All 48 original questions are listed in [analysis_questions.md](analysis_questio
 The data science review asks how sure each dashboard claim is. Every chart is in the [analysis gallery](docs/analysis_gallery.md).
 
 - **"Recurring buyers earn 2.8x" is about order count.** Per order, recurring buyers earn only 1.1x (95% CI 0.93 to 1.34), so the lever is a second order, not a bigger basket.
-- **Discounts give margin away.** Margin falls with discount by arithmetic, and discounted lines sell no more units (1.36 vs 1.39 per line, p = 0.75).
-- **2024's 21% profit drop was customers and margin.** An exact driver split shows 24 fewer active customers (−₹22.3 L) and a thinner margin (−₹9.5 L); 2025's recovery is six more customers, the rest is noise.
+- **Discounts give margin away.** Margin falls with discount by arithmetic, and deeper discounts sell no more units (1.36 per line at 0% item discount vs 1.39 at 15%, p = 0.75).
+- **2024's 21% profit drop (Jan–Oct vs Jan–Oct) was customers and margin.** An exact driver split shows 24 fewer active customers (−₹22.3 L) and a thinner margin (−₹9.5 L); 2025's recovery is six more customers, the rest is noise.
 - **Some dashboard movements are noise.** PPAC's −1.3% has a 95% interval of −27% to +36%, Retail vs Wholesale repeat rates do not differ, and profit is no more concentrated than a fair random baseline (Gini 0.44 vs 0.42).
 - **No lever can be A/B-tested at this volume.** At about 11 orders a month, a discount-cap test would need 1,113 orders per arm (~17 years), so the review recommends a monitored rollout with a pre-registered stop rule, and learning pilots for the CRM ideas.
 
