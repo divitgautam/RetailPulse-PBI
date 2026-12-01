@@ -1,6 +1,6 @@
-"""Shared PBIR helpers (first written for RetailPulse-PBI, extended in AirlineDataAnalysis-PBI): palette, field/literal helpers, Page builder, theme writer.
+"""Shared PBIR helpers (from RetailPulse-PBI): palette, field/literal helpers, Page builder, theme writer.
 Usage: import pbir_kit as k; k.init(report_folder); build Page objects; k.finish(pages)."""
-import json, shutil, sys
+import json, os, shutil, sys
 from pathlib import Path
 
 REPORT = DEF = PAGES = None
@@ -18,7 +18,7 @@ PAGE_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/d
 # InXiteOut brand (inxiteout.ai): deep navy, violet primary, lilac secondary; orange for warnings
 NAVY, TEAL, AMBER, CORAL, SLATE, GREEN = "#030734", "#682EFF", "#CD83FF", "#F05100", "#62748E", "#009588"
 FONT, FONT_BOLD = "'Instrument Sans', 'Segoe UI', sans-serif", "'Instrument Sans', 'Segoe UI Semibold', sans-serif"
-INK, MUTED, BG, LINE, WHITE = "#020618", "#5B6C86", "#F1F5F9", "#E2E8F0", "#FFFFFF"   # MUTED: 4.87:1 on BG (#62748E was 4.35, fails AA)
+INK, MUTED, BG, LINE, WHITE = "#020618", "#5B6C86", "#F1F5F9", "#E2E8F0", "#FFFFFF"   # MUTED: 4.87:1 on BG (#62748E was 4.35:1, fails AA)
 W, H, M, G = 1280, 720, 16, 12  # page size, margin, gutter
 SUBTITLE, ROW_ALT, EXTRA_COLORS = "#C8C3F5", "#F6F3FF", ["#AC24FF", "#FCBB00"]
 THEME_NAME, THEME_FILE = "InXiteOut", "InxiteOut.json"
@@ -131,6 +131,8 @@ class Page:
         if subtitle:
             vco["subTitle"] = [{"properties": {"show": L(True), "text": L(subtitle), "fontSize": L(9),
                                                "fontColor": C(MUTED)}}]
+        elif title is not None:   # no subtitle: switch it off explicitly, or Desktop adds an auto subtitle that repeats the title
+            vco["subTitle"] = [{"properties": {"show": L(False)}}]
         vco.update(container or {})
         ttl = title if isinstance(title, str) else None
         alt = alt or (f"{ttl}. {subtitle}" if ttl and subtitle else ttl or subtitle)
@@ -154,7 +156,7 @@ class Page:
     def header(self, title, subtitle, width=W - 2 * M, title_measure=None, title_w=None):
         """title_measure: a measure whose text replaces the fixed title, so the headline follows the slicers."""
         if HEADER_IMAGE:
-            self.add("hdr_art", "image", 0, 0, W, 72,
+            self.add("hdr_art", "image", 0, 0, W, 72, alt="Decorative header banner",
                      objects={"general": [{"properties": {"imageUrl": image_ref(HEADER_IMAGE)}}],
                               "imageScaling": [{"properties": {"imageScalingType": L("Fill")}}]},
                      container={"background": [{"properties": {"show": L(False)}}], "border": [{"properties": {"show": L(False)}}],
@@ -202,7 +204,7 @@ class Page:
                               "label": [{"properties": {"fontSize": L(10)}, "selector": {"id": "default"}}],
                               "value": [{"properties": {"fontSize": L(14 if name in small else 22)}, "selector": {"id": "default"}}]},
                      # bottom padding keeps label and value above the change line (they centre in the free area);
-                     # without it the 22 pt value sat on the change line (PDF, Nov 2026)
+                     # without it the 22 pt value sat on the change line (RetailPulse PDF, Nov 2026). Card height unchanged.
                      container={"padding": [{"properties": {"top": L(4), "bottom": L(26 if len(it) > 3 else 4)}}]})
             if len(it) > 3:   # change line ("▲ 24.6% vs last year") overlaid at the bottom of the card
                 self.add(name + "_d", "cardVisual", x + 4, y + h - 26, round(cw) - 8, 22,
@@ -214,7 +216,8 @@ class Page:
                          container={**NO_CHROME, "padding": [{"properties": {"top": L(0), "bottom": L(0), "left": L(12), "right": L(4)}}]})
 
     def footer(self, field, nav=True, clear=False):
-        """Source / refresh / caveat line, plus a page navigator on the right."""
+        """Source / refresh / caveat line, plus a page navigator on the right. clear=True adds Power BI's built-in
+        "Clear all slicers" button between them (footer text then 672 px wide: keep it to about 120 characters)."""
         fy = self.h - 38   # 32 px high, ending 6 px above the page edge: an 8 pt navigator label clips in a 30 px pill
         tw = (672 if clear else 780) if nav else self.w - 2 * M
         self.add("ftr_text", "cardVisual", M, fy, tw, 32, roles={"Data": [(field, "Source")]},
@@ -231,23 +234,8 @@ class Page:
                                        for s in ("default", "hover", "press", "selected")],
                               "pages": [{"properties": {"showHiddenPages": L(False)}}]},
                      container={**NO_CHROME})
-        if clear:   # Desktop's built-in "Clear all slicers" button (properties copied from a button Desktop saved, Nov 2026)
-            self.add("ftr_clear", "actionButton", M + tw + 6, fy, 104, 32, alt="Clear all slicers on this page",
-                     objects={"icon": [{"properties": {"shapeType": L("clearAllSlicers")}, "selector": {"id": "default"}},
-                                       {"properties": {"show": L(False)}}],
-                              "text": [{"properties": {"show": L(True)}},
-                                       {"properties": {"text": L("Clear slicers"), "horizontalAlignment": L("center"),
-                                                       "fontSize": L(8), "fontColor": C(WHITE),   # on the button's violet fill
-                                                       # zero text margins, as on the page navigator: with Desktop's default
-                                                       # margins the label sat low and was cut off (PDF, Nov 2026)
-                                                       "topMargin": {"expr": {"Literal": {"Value": "0L"}}},
-                                                       "bottomMargin": {"expr": {"Literal": {"Value": "0L"}}}},
-                                        "selector": {"id": "default"}}],
-                              "outline": [{"properties": {"show": L(True), "lineColor": C(LINE), "roundEdge": L(4)}, "selector": {"id": "default"}}]},
-                     container={"visualLink": [{"properties": {"show": L(True), "type": L("ClearAllSlicers"),
-                                                               "tooltipPlaceholderText": L("Clear all slicers on this page")}}],
-                                "background": [{"properties": {"show": L(False)}}], "border": [{"properties": {"show": L(False)}}],
-                                "title": [{"properties": {"show": L(False)}}]})
+        if clear:
+            clear_filters_button(self, M + tw + 6, fy, 104, 32)
 
     def textbox(self, name, x, y, w, h, title, lines, accent=None, size="10pt", gap=False):
         accent = accent or TEAL   # read at call time so set_theme() applies
@@ -270,8 +258,9 @@ class Page:
     def write(self):
         pdir = PAGES / self.name
         if pdir.exists():
-            shutil.rmtree(pdir)
-        (pdir / "visuals").mkdir(parents=True)
+            # a folder that is another process's working directory cannot be removed on Windows: clear its files, keep the empty folder
+            shutil.rmtree(pdir, onexc=lambda fn, path, err: None if fn is os.rmdir else (_ for _ in ()).throw(err))
+        (pdir / "visuals").mkdir(parents=True, exist_ok=True)
         page = {"$schema": PAGE_SCHEMA, "name": self.name, "displayName": self.display, "displayOption": "FitToPage",
                 "height": self.h, "width": self.w,
                 "objects": {"background": [{"properties": {"color": C(BG), "transparency": L(0)}}],
@@ -284,7 +273,7 @@ class Page:
         mobile = self.mobile_positions() if self.page_type != "Tooltip" else {}
         for v in self.visuals:
             d = pdir / "visuals" / v["name"]
-            d.mkdir()
+            d.mkdir(exist_ok=True)
             (d / "visual.json").write_text(json.dumps(v, indent=2, ensure_ascii=False), encoding="utf-8")
             if v["name"] in mobile:
                 x, y, w_, h_ = mobile[v["name"]]
@@ -300,7 +289,7 @@ class Page:
         for n in ("hdr_art", "hdr_band"):
             if n in by: pos[n] = (0, 0, mw, 110)
         # hdr_title (a card: its value never wraps) is left out of the phone layout: a 16 pt headline of ~50 characters
-        # was cut off at 324 px (Desktop mobile view, Nov 2026). The band's subtitle wraps and stays.
+        # was cut off at 324 px (RetailPulse, Desktop mobile view, Nov 2026). The band's subtitle wraps and stays.
         y = 116
         slicers = [v for v in self.visuals if v["visual"]["visualType"] == "slicer"]
         for i, v in enumerate(slicers):
@@ -309,7 +298,7 @@ class Page:
         if slicers: y += 56 + gap
         cards = [v for v in self.visuals if v["visual"]["visualType"] == "cardVisual" and not v["name"].endswith("_d")
                  and not v["name"].startswith(("ftr_", "hdr_")) and v["position"]["y"] < 200]
-        # one card per row: two per row clipped 22 pt values such as "₹10.82 Cr" (Desktop mobile view, Nov 2026)
+        # one card per row: two per row clipped 22 pt values such as "₹10.82 Cr" (RetailPulse, Desktop mobile view, Nov 2026)
         for i, v in enumerate(cards):
             cy = y + i * (88 + gap)
             pos[v["name"]] = (0, cy, mw, 88)
@@ -331,11 +320,123 @@ class Page:
 
 
 
+
+# ---------- action buttons, bookmarks ----------
+def _zero():
+    return {"expr": {"Literal": {"Value": "0L"}}}
+
+
+def _button(page, name, x, y, w, h, label, link, alt, font=8, color=WHITE, fill=None, outline=LINE, icon_shape=None):
+    """Action button (visualType actionButton) with a visualLink. `link` = extra visualLink properties ({"type": ..., ...})."""
+    icon = [{"properties": {"shapeType": L(icon_shape)}, "selector": {"id": "default"}}] if icon_shape else []
+    objects = {"icon": icon + [{"properties": {"show": L(False)}}],
+               "text": [{"properties": {"show": L(True)}},
+                        # zero margins as on the navigator (default margins cut the label off)
+                        {"properties": {"text": L(label), "horizontalAlignment": L("center"), "fontSize": L(font), "fontColor": C(color),
+                                        "topMargin": _zero(), "bottomMargin": _zero()}, "selector": {"id": "default"}}],
+               "outline": [{"properties": {"show": L(True), "lineColor": C(outline), "roundEdge": L(4)}, "selector": {"id": "default"}}]}
+    if fill:
+        objects["fill"] = [{"properties": {"show": L(True), "fillColor": C(fill), "transparency": L(0)}, "selector": {"id": "default"}}]
+    props = {"show": L(True), **link}
+    return page.add(name, "actionButton", x, y, w, h, alt=alt, objects=objects,
+                    container={"visualLink": [{"properties": props}],
+                               "background": [{"properties": {"show": L(False)}}], "border": [{"properties": {"show": L(False)}}],
+                               "title": [{"properties": {"show": L(False)}}]})
+
+
+def clear_filters_button(page, x, y, w=104, h=32, label="Clear slicers", name="ftr_clear",
+                         alt="Clear all slicers on this page", **style):
+    """Power BI's built-in "Clear all slicers" action button (visualLink type ClearAllSlicers: no bookmark needed).
+    Same properties Desktop saves (RetailPulse-PBI, Nov 2026). style: font, color, fill, outline."""
+    return _button(page, name, x, y, w, h, label,
+                   {"type": L("ClearAllSlicers"), "tooltipPlaceholderText": L(alt)}, alt, icon_shape="clearAllSlicers", **style)
+
+
+BOOKMARKS = []   # [{"name", "display", "page", "hidden", "visible", "group"}] written by finish()
+BM_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json"
+BM_META_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json"
+
+
+def bookmark(name, page, visible=(), hidden=(), display=None, group=None, keep_data=True):
+    """Register a bookmark that sets the display state of visuals on `page`: `hidden` visuals disappear, `visible` ones show.
+    keep_data=True (suppressData) leaves slicer/filter state alone, so switching a chart does not reset the slicers.
+    Returns the bookmark name (use it in a visualLink). Written to definition/bookmarks/ by finish()."""
+    if name in {b["name"] for b in BOOKMARKS}:
+        raise ValueError(f"duplicate bookmark {name}")
+    BOOKMARKS.append({"name": name, "display": display or name, "page": page, "visible": list(visible), "hidden": list(hidden),
+                      "group": group, "keep_data": keep_data})
+    return name
+
+
+def bookmark_button(page, name, x, y, w, h, label, bookmark_name, selected=False, **style):
+    """Action button that applies a bookmark (visualLink type Bookmark)."""
+    st = {"fill": NAVY} if selected else {"color": INK, "fill": WHITE}
+    st.update(style)
+    return _button(page, name, x, y, w, h, label,
+                   {"type": L("Bookmark"), "bookmark": L(bookmark_name), "tooltipPlaceholderText": L(f"Show {label}")},
+                   f"Switch chart: {label}", **st)
+
+
+def chart_toggle(page, group, visuals, x, y, w, h, button_w=96, button_h=28, gap=6):
+    """Switch one chart area between several visuals with one call. `visuals` = {"Table": name1, "Bar": name2, ...} (visuals
+    already added to `page`; the first option is the default). The block is x, y, w, h: a row of buttons on top, the visuals
+    stacked at the same position below it. Creates one bookmark per option (that visual shown, the others hidden) and the buttons."""
+    by = {v["name"]: v for v in page.visuals}
+    opts = list(visuals.items())
+    for _, vn in opts:
+        if vn not in by: raise KeyError(f"{vn} is not a visual on page {page.name}")
+    vy, vh = y + button_h + gap, h - button_h - gap
+    for _, vn in opts:
+        pos = by[vn]["position"]
+        pos.update({"x": x, "y": vy, "width": w, "height": vh})
+    names = [bookmark(f"{page.name}_{group}_{lbl}".lower().replace(" ", "_"), page, visible=[vn],
+                      hidden=[o for _, o in opts if o != vn], display=f"{group}: {lbl}", group=f"{page.name}_{group}")
+             for lbl, vn in opts]
+    for i, ((lbl, vn), bm) in enumerate(zip(opts, names)):
+        bookmark_button(page, f"tgl_{group}_{i}".lower(), x + i * (button_w + gap), y, button_w, button_h, lbl, bm, selected=(i == 0))
+    for _, vn in opts[1:]:   # the default option is the one on show when the page opens
+        by[vn]["isHidden"] = True
+    return names
+
+
+def write_bookmarks(pages):
+    """Write definition/bookmarks/*.bookmark.json and bookmarks.json (called by finish)."""
+    bdir = DEF / "bookmarks"
+    if bdir.exists():
+        for f in bdir.glob("*.json"): f.unlink()
+    if not BOOKMARKS:
+        return
+    bdir.mkdir(exist_ok=True)
+    items, groups = [], {}
+    for b in BOOKMARKS:
+        pg = b["page"]
+        by = {v["name"]: v for v in pg.visuals}
+        vcs = {}
+        for vn in b["visible"] + b["hidden"]:
+            if vn not in by: raise KeyError(f"bookmark {b['name']}: no visual {vn} on page {pg.name}")
+            single = {"visualType": by[vn]["visual"]["visualType"]}
+            if vn in b["hidden"]: single["display"] = {"mode": "hidden"}
+            vcs[vn] = {"singleVisual": single}
+        doc = {"$schema": BM_SCHEMA, "displayName": b["display"], "name": b["name"],
+               "options": {"suppressData": True} if b["keep_data"] else {},
+               "explorationState": {"version": "1.3", "activeSection": pg.name, "sections": {pg.name: {"visualContainers": vcs}}}}
+        (bdir / f"{b['name']}.bookmark.json").write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        if b["group"]:
+            if b["group"] not in groups:
+                groups[b["group"]] = {"name": b["group"], "displayName": b["group"], "children": []}
+                items.append(groups[b["group"]])
+            groups[b["group"]]["children"].append(b["name"])
+        else:
+            items.append({"name": b["name"]})
+    (bdir / "bookmarks.json").write_text(json.dumps({"$schema": BM_META_SCHEMA, "items": items}, indent=2), encoding="utf-8")
+
+
 def finish(pages):
     """Write all pages, page order and the InXiteOut theme."""
     for pg in pages:
         pg.write()
 
+    write_bookmarks(pages)
     pj = PAGES / "pages.json"
     meta = json.loads(pj.read_text(encoding="utf-8"))
     old = [n for n in meta["pageOrder"] if n not in {pg.name for pg in pages}]
@@ -390,8 +491,5 @@ def finish(pages):
                "items": [{"name": THEME_FILE, "path": THEME_FILE, "type": "CustomTheme"}]
                         + [{"name": img, "path": img, "type": "Image"} for img in IMAGES]})
     rep["resourcePackages"] = pk
-    # Modern visual tooltips stay on: turning them off did not make report-page tooltips appear (Desktop hover test,
-    # Nov 2026), and the modern default tooltip carries a clickable Drill through footer.
-    rep.setdefault("settings", {})["useEnhancedTooltips"] = True
     rj.write_text(json.dumps(rep, indent=2), encoding="utf-8")
     print("pages:", [pg.name for pg in pages], "visuals:", sum(len(pg.visuals) for pg in pages))
